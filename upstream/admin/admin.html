@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工作台 - rui</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="catalog.js"></script>
+<script defer src="appointment-projects.js"></script>
+<script defer src="modules.js"></script>
+<script defer src="reference.js"></script>
+<script defer src="storage.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" id="rail" aria-label="产品导航"></aside>
+  <aside class="sidebar" id="sidebar" aria-label="功能菜单"></aside>
+  <div class="body">
+    <header id="toolbar" class="toolbar"></header>
+    <nav id="tabs" class="tabs" aria-label="已打开页面"></nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-heading"></dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>

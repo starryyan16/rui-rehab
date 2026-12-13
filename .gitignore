@@ -1,0 +1,9 @@
+.DS_Store
+media/
+site/
+review/
+*.mp3
+*.mp4
+*.zip
+__pycache__/
+*.pyc

@@ -1,0 +1,101 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import test from "node:test";
+import vm from "node:vm";
+const files = ["upstream/admin/appointment-projects.js","src/imported.js","src/model.js"];
+const source = files.map(f=>readFileSync(new URL("../"+f,import.meta.url),"utf8")).join("\n");
+const {RUI:R,IMPORTED} = vm.runInNewContext(source+";({RUI,IMPORTED})",{window:{}});
+const d="2026-12-13", tomorrow=R.day(d,1);
+const admin={role:"admin"}, pro={role:"pro"},desk={role:"desk"}, patient={role:"patient",uid:"u-a"};
+const apply=(s,a,actor=patient,date=d)=>R.evolve(s,a,actor,date).state;
+const request={type:"submit",project:R.projects[1],contact:true,date:tomorrow,time:"16:00"};
+const start=()=>R.seed(d);
+test("九个预约项目、两段时间轴、四个视频和原版问答均在",()=>{
+  assert.equal(R.projects.length,9);
+  assert.equal(IMPORTED.questions.length,5);
+  assert.equal(R.content.filter(c=>c.type==="视频").length,4);
+  for (const c of Object.values(R.courses)){
+    const cues=IMPORTED.cues[c.audio];
+    assert.equal(cues[0][0],0);
+    assert.ok(cues.every((item,i)=>item[0]<c.duration&&(!i||item[0]>cues[i-1][0])));
+  }
+});
+test("提交、确认、改期、再确认和取消始终指向同一预约",()=>{
+  const initial=start();
+  let s=apply(initial,request), id=s.bookings.at(-1).id;
+  assert.equal(initial.bookings.length,s.bookings.length-1);
+  assert.equal(R.booking(s,id).status,"待确认");
+  assert.throws(()=>apply(s,request),/已有预约/);
+  assert.throws(()=>apply(s,{...request,type:"confirm",id,rev:1}));
+  s=apply(s,{...request,type:"confirm",id,rev:1},desk);
+  const when=R.when(R.booking(s,id));
+  s=apply(s,{type:"reschedule",id,rev:2,date:tomorrow,time:"15:00"});
+  assert.equal(R.when(R.booking(s,id)),when);
+  assert.equal(R.booking(s,id).status,"改期待确认");
+  assert.throws(()=>apply(s,{type:"cancel",id,rev:2}));
+  assert.throws(()=>apply(s,{type:"cancel",id,rev:3},{...patient,uid:"u-b"}));
+  s=apply(s,{type:"confirm",id,rev:3,date:tomorrow,time:"15:00"},admin);
+  assert.equal(R.when(R.booking(s,id)),tomorrow+" 15:00");
+  s=apply(s,{type:"cancel",id,rev:4});
+  assert.equal(s.bookings.at(-1).status,"已取消");
+  assert.throws(()=>apply(s,{type:"arrive",id,rev:5},desk));
+});
+test("预约校验拒绝无联系授权、错日期、错项目和治疗师冲突",()=>{
+  for(const change of [{contact:false},{date:"2027-02-29"},{date:"2026-12-01"},{time:"24:00"},{project:"没有这个项目"}])assert.throws(()=>apply(start(),{...request,...change}));
+  const b=start().bookings[0];
+  assert.throws(()=>apply(start(),{type:"register",date:d,time:b.confirmed.slice(11),therapist:b.therapist,project:b.project,uid:"u-a"},desk),/占用/);
+});
+test("技术反馈与不适分开，暂停后仅专业负责人可以签署模拟恢复",()=>{
+  const report={type:"report",reason:"示例",kind:"技术问题"};
+  let s=apply(start(),report);
+  assert.ok(R.allowed(s.users[0],d));
+  s=apply(s,{...report,kind:"身体不适"});
+  const review={type:"review",uid:"u-a",decision:"continue",signed:true};
+  assert.ok(!R.allowed(s.users[0],d));
+  assert.throws(()=>apply(s,{type:"session",course:"breath",at:918,ended:true}));
+  assert.throws(()=>R.plan(s.users[0],["am"],30,d));
+  for(const actor of [admin,desk,patient])assert.throws(()=>apply(s,review,actor));
+  assert.throws(()=>apply(s,{...review,signed:false},pro));
+  assert.ok(!R.allowed(apply(s,{...review,decision:"keep"},pro).users[0],d));
+  s=apply(s,review,pro);
+  assert.ok(R.allowed(s.users[0],d));
+  assert.equal(s.reports.find(r=>r.kind==="技术问题").status,"待处理");
+});
+test("撤回授权和需核实问答均不允许直接开练",()=>{
+  let s=apply(start(),{type:"withdraw"});
+  const setup={type:"profile",screen:[true,false,false,false,false],consent:true,period:"暂不填写",delivery:"暂不填写"};
+  assert.ok(!R.eligible(s.users[0]));
+  s=apply(s,setup);
+  const review={type:"review",uid:"u-a",signed:true,decision:"continue"};
+  assert.throws(()=>apply(s,review,pro));
+  s=apply(s,{...setup,screen:Array(5).fill(false)});
+  assert.ok(!R.eligible(s.users[0]));
+  s=apply(s,review,pro);
+  assert.ok(R.eligible(s.users[0]));
+});
+test("活动打卡不等于有效训练，两个必做项目都完成后同日仅计一次",()=>{
+  let s=apply(start(),{type:"checkin"});
+  const n=s.users[0].effective.length;
+  const breath={type:"session",course:"breath",at:918,ended:true};
+  s=apply(s,breath);
+  s=apply(s,{...breath,course:"slow5",ended:false,at:300});
+  assert.equal(s.users[0].effective.length,n);
+  s=apply(s,{...breath,course:"slow5",at:1205.64});
+  s=apply(s,breath);
+  assert.equal(s.users[0].effective.length,n+1);
+  assert.throws(()=>apply(s,breath,patient,R.day(d,2)));
+  assert.throws(()=>apply(s,{...breath,course:"fast"}));
+});
+test("活动保留资格不会随新规则变更，取消后原到期日不变",()=>{
+  const config={type:"config",threshold:5,validDays:2,project:"演示体验",description:"示例说明"};
+  let s=apply(start(),config,admin);
+  s=apply(s,{type:"hold"});
+  s=apply(s,{...config,threshold:12,validDays:30},admin);
+  assert.equal(s.users[0].claim.expires,tomorrow);
+  assert.throws(()=>apply(s,{...request,source:"打卡领取",date:R.day(d,2)}));
+  s=apply(s,{...request,source:"打卡领取"});
+  assert.throws(()=>apply(s,{...request,source:"打卡领取",time:"16:15"}));
+  s=apply(s,{type:"cancel",id:s.bookings.at(-1).id,rev:1});
+  assert.equal(R.phase(s,s.users[0],d),"已保留资格");
+  assert.equal(R.phase(s,s.users[0],R.day(d,2)),"资格已过期");
+});
