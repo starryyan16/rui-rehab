@@ -2,6 +2,7 @@
 import json,sys,os
 from urllib.parse import quote,urljoin
 from flows import OUT,BASE,click,save,field
+from contrast_probe import probe
 from playwright.sync_api import sync_playwright,expect
 AXE=OUT/"qa"/"node_modules"/"axe-core"/"axe.min.js"
 assert AXE.is_file(),"Install axe-core in review/qa as documented"
@@ -13,6 +14,7 @@ def scan(frame,name,report):
       return {version:axe.version,passes:result.passes.length,incomplete:result.incomplete.map(r=>({id:r.id,nodes:r.nodes.slice(0,15).map(n=>[n.target.join(" "),n.failureSummary?.slice(0,245)])})),
         violations:result.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,total:v.nodes.length,examples:v.nodes.slice(0,6).map(n=>[n.target.join(' > '),n.failureSummary.slice(0,290)])}))};
     }""")
+    result['backgrounds']=probe(frame,result['incomplete'])
     report[name]=result
     if result["violations"]:print(name,", ".join(v["id"]+"("+str(v["total"])+")" for v in result["violations"]))
 def route(p,where):
@@ -110,4 +112,8 @@ def run():
     print("axe",next(iter(report.values()))["version"],len(report),"screens and dialogs,",violations,"with violations")
     assert not errors,errors
     assert violations==0
+    sampled=[(name,bg) for name,row in report.items() for bg in row['backgrounds']]
+    failures=[item for item in sampled if not item[1]['pass']]
+    print(len(sampled),"text backgrounds,",sum(item[1]['samples'] for item in sampled),"sample points,",len(failures),"below threshold")
+    assert sampled and not failures,failures[:5]
 if __name__=="__main__":run()

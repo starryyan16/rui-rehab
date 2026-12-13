@@ -23,7 +23,7 @@ SOURCE = {
         imported.js index.html lake.js legacy.css library.js management.js mobile.css model.js
         modules.js navigation.js offline-pair.js pair.html paired.js patient.js planning.js
         player.js safety.js schedule.css schedule.js sheet.css store.js videos.json views.css visit-cashier.js""",
-    "test": """accessibility.py contrast.test.mjs film-check.swift flows.py guide.py integration.test.mjs
+    "test": """accessibility.py contrast_probe.py contrast.test.mjs film-check.swift flows.py guide.py integration.test.mjs
         inventory.py model.test.mjs playback.py release.py screens.py server.test.mjs
         store.test.mjs tour.py videos.test.mjs webkit.swift""",
     "upstream/admin": """admin.html app.js appointment-projects.js catalog.js modules.js
