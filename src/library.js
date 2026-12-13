@@ -1,33 +1,59 @@
 "use strict";
+function watched(item){
+  const seconds=ui.patient&&item.file?me().viewed[item.id]||0:0;
+  const ended=seconds>0&&seconds>=item.durationSec-.05;
+  return {seconds,ended,remaining:seconds>=1&&!ended};
+}
 function cover(item){
-  if(item.file)return `<div class="thumbnail"><img loading="lazy" src="${asset(item.file+".jpg")}" alt=""><span>${icon("play",20)}</span></div>`;
+  if(item.file){
+    const {seconds}=watched(item);
+    return `<div class="thumbnail"><img loading="lazy" src="${asset(item.file+".jpg")}" alt=""><span>${icon("play",20)}</span>
+      ${seconds>0?`<i class="watched" style="width:${Math.min(100,seconds/item.durationSec*100).toFixed(2)}%"></i>`:""}</div>`;
+  }
   return `<div class="thumbnail paper-art ${item.id==="home-article"?"lilac":""}">${icon(item.id==="home-article"?"leaf":"book",34)}</div>`;
 }
 function articleRow(item){
   const published=data.published.includes(item.id),patient=ui.patient;
-  const seconds=me().viewed[item.id]||0;
+  const {seconds,ended,remaining}=watched(item);
+  const tip=ended?" · 已看完":remaining?" · 看到 "+R.clock(seconds):"";
   return `<div class="content-item"><button type="button" class="story" ${action("story:"+item.id)}>
     ${cover(item)}<span class="row-text"><strong>${h(item.title)}</strong>
-    <small>${item.topic} · ${item.length}${patient&&seconds>0?" · 看到 "+R.clock(seconds):""}</small></span>
+    <small>${h(item.topic)} · ${h(item.length)}${tip}</small></span>
     ${patient?icon("right",16):status(published?"已上架":"已下架")}</button>
     ${!patient&&ui.role==="admin"?btn(published?"下架":"上架","publish:"+item.id,"soft"):""}</div>`;
 }
+function stories(){
+  const q=ui.filters.library.trim().toLowerCase();
+  const all=R.content.filter(c=>
+    (!ui.patient||data.published.includes(c.id))&&
+    (ui.libraryType==="全部"||c.type===ui.libraryType||ui.libraryType==="继续观看"&&watched(c).remaining)&&
+    (!q||[c.title,c.topic].some(v=>v.toLowerCase().includes(q)))
+  );
+  const blank=q?"未找到相关科普":ui.libraryType==="继续观看"?"暂无未看完的视频":"暂无相关内容";
+  return all.map(articleRow).join("")||empty(blank,q?"试试其他关键词。":"","book");
+}
 function library(){
-  const all=R.content.filter(c=>(!ui.patient||data.published.includes(c.id))&&(ui.libraryType==="全部"||c.type===ui.libraryType));
+  const categories=ui.patient?["全部","视频","图文","继续观看"]:["全部","视频","图文"];
   return `<div class="stack">
     ${subhead(ui.patient?"康复科普":"科普内容",ui.patient?"随时可以观看，不计入训练时长。":"管理用户端的图文和视频。仅管理员可调整上架状态。")}
     <section class="panel">
-    ${filters(["全部","视频","图文"],ui.libraryType,"library-type")}
-    <div class="stories">${all.map(articleRow).join("")||empty("还没有已发布的内容","","book")}</div></section>
+    <div class="query">${searchInput("library-query","搜索科普标题或主题",ui.filters.library)}</div>
+    ${filters(categories,ui.libraryType,"library-type")}
+    <div id="stories" class="stories">${stories()}</div></section>
     ${hint("演示素材仅供预览。标题、内容和发布授权待机构确认。")}
     </div>`;
 }
 function story(id){
   const item=R.content.find(c=>c.id===id);
   if(!item||ui.patient&&!data.published.includes(id))return;
-  const position=me().viewed[id]||0;
+  const {seconds,remaining}=watched(item);
+  let resume=remaining?seconds:0;
   const playable=!!item.file;
-  const media=playable?`<video aria-label="${h(item.title)}" playsinline webkit-playsinline controls preload="metadata" poster="${asset(item.file+".jpg")}" id="clip" src="${asset(item.file+".mp4")}"></video><p id="video-error" class="fine"></p>`:
+  const media=playable?`<video aria-label="${h(item.title)}" playsinline webkit-playsinline controls preload="metadata" poster="${asset(item.file+".jpg")}" id="clip" src="${asset(item.file+".mp4")}"></video>
+    <div id="video-error" role="alert"></div>
+    <div id="clip-state" class="clip-state" ${resume?"":"hidden"}>
+      <small role="status">${resume?"上次看到 "+R.clock(resume):""}</small>
+      ${btn("从头播放","clip-replay","text","play")}</div>`:
     `<article class="reading">${item.text.map(([title,para])=>`<h3>${h(title)}</h3><p>${h(para)}</p>`).join("")}</article>`;
   sheet(item.type==="视频"?"科普视频":"科普阅读",`<div class="stack tight"><h2 class="reading-title">${h(item.title)}</h2>${media}
     ${hint("仅作科普演示，内容与发布授权待机构确认。")}
@@ -35,18 +61,28 @@ function story(id){
     {cls:"reader",close:()=>{
       const el=$("clip");
       if(!el)return;
-      const time=el.currentTime;
+      const time=el.ended?item.durationSec:Math.floor(el.currentTime);
       el.pause();el.removeAttribute("src");el.load();
-      if(ui.patient&&time>0)act({type:"watch",content:id,time:Math.floor(time)},{keep:true,update:false});
+      if(ui.patient&&time>0&&time!==seconds)act({type:"watch",content:id,time},{keep:true});
     }});
   $("sheet").dataset.content=id;
   if(playable){
-    const video=$("clip");
+    const video=$("clip"),state=$("clip-state"),error=$("video-error");
     video.addEventListener("loadedmetadata",()=>{
-      if(ui.patient&&position>1&&position<video.duration-1)video.currentTime=position;
-    },{once:true});
+      if(ui.patient&&resume>=1&&resume<video.duration-.1)video.currentTime=resume;
+    });
+    video.addEventListener("playing",()=>{state.hidden=true;});
+    video.addEventListener("ended",()=>{
+      state.hidden=false;state.querySelector("small").textContent="已看完";
+    });
     video.addEventListener("error",()=>{
-      if($("video-error")&&video.hasAttribute("src"))$("video-error").textContent="视频暂时无法播放，请检查素材后重试。";
+      if(video.hasAttribute("src")){
+        state.hidden=true;error.innerHTML=notice("视频暂时无法播放，请重试。","orange")+btn("重新加载","clip-retry","soft wide");
+      }
+    });
+    error.addEventListener("click",event=>{
+      if(!event.target.closest('[data-act="clip-retry"]'))return;
+      resume=video.currentTime||resume;error.textContent="";reloadMedia(video,item.file+".mp4");
     });
   }
 }

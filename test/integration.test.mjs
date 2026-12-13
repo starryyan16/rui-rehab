@@ -1,3 +1,4 @@
+import {videoCode,videos} from "../scripts/videos.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile,stat} from "node:fs/promises";
@@ -9,7 +10,7 @@ const read=f=>readFile(join(root,f),"utf8");
 const {html,css,js,pair}=await sources();
 const modules=await legacy();
 const modelSources=await Promise.all(["upstream/admin/appointment-projects.js","src/imported.js","src/model.js"].map(read));
-const model=vm.runInNewContext(modelSources.join("\n")+";\nRUI",{window:{}});
+const model=vm.runInNewContext(videoCode+modelSources.join("\n")+";\nRUI",{window:{}});
 const date="2026-12-13";
 
 test("构建可重现，任何上游替换数量不对都停止",async()=>{
@@ -35,7 +36,7 @@ test("站点只使用相对路径和本地文件，可挂在任意子目录",asy
     assert.ok(size>1024);
     assert.equal(size,(await stat(join(root,"media",name))).size);
   }
-  assert.equal(mediaNames.length,10);
+  assert.equal(mediaNames.length,2+2*videos.length);
 });
 test("保留门店应用，双端共享的预约替换演示表，不修改原版存储",async()=>{
   const catalog=vm.runInNewContext(await read("upstream/admin/catalog.js")+"; window.RUI_MENUS",{window:{}});

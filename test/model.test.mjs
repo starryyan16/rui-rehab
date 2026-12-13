@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import {videoCode,videos} from "../scripts/videos.mjs";
 import test from "node:test";
 import vm from "node:vm";
 const files = ["upstream/admin/appointment-projects.js","src/imported.js","src/model.js"];
 const source = files.map(f=>readFileSync(new URL("../"+f,import.meta.url),"utf8")).join("\n");
-const {RUI:R,IMPORTED} = vm.runInNewContext(source+";({RUI,IMPORTED})",{window:{}});
+const {RUI:R,IMPORTED} = vm.runInNewContext(videoCode+source+";({RUI,IMPORTED})",{window:{}});
 const d="2026-12-13", tomorrow=R.day(d,1);
 const admin={role:"admin"}, pro={role:"pro"},desk={role:"desk"}, patient={role:"patient",uid:"u-a"};
 const apply=(s,a,actor=patient,date=d)=>R.evolve(s,a,actor,date).state;
@@ -13,7 +14,7 @@ const start=()=>R.seed(d);
 test("九个预约项目、两段时间轴、四个视频和原版问答均在",()=>{
   assert.equal(R.projects.length,9);
   assert.equal(IMPORTED.questions.length,5);
-  assert.equal(R.content.filter(c=>c.type==="视频").length,4);
+  assert.equal(R.content.filter(c=>c.type==="视频").length,videos.length);
   for (const c of Object.values(R.courses)){
     const cues=IMPORTED.cues[c.audio];
     assert.equal(cues[0][0],0);

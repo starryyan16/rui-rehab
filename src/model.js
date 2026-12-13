@@ -8,10 +8,9 @@ const RUI = (() => {
   };
   const slots = { am:"08:00", noon:"12:30", pm:"20:30" };
   const slotNames = { am:"晨间", noon:"午后", pm:"晚间" };
+  function clockLength(sec){return Math.floor(sec/60)+" 分 "+String(Math.floor(sec%60)).padStart(2,"0")+" 秒";}
   const content = [
-    ...IMPORTED.videos.map((v,i)=>({...v, title:["产后漏尿与盆底健康","产后腰背不适","产后肛肠不适"][i],
-        type:"视频", topic:v.tags[1], length:Math.round(v.durationSec)+" 秒", file:v.id})),
-    { id:"assessment-video", title:"第一次到店评估会做什么？", type:"视频", topic:"到店评估", file:"assessment", length:"19 秒" },
+    ...RUI_VIDEOS.map(v=>({...v,type:"视频",length:v.durationSec<60?Math.round(v.durationSec)+" 秒":clockLength(v.durationSec)})),
     { id:"assessment-article", title:"初次到店，提前了解评估流程", type:"图文", topic:"到店评估", length:"约 2 分钟",
       text:[["确认预约","打开「预约」，核对已确认的日期、时间及项目。待确认的时间是你的意向，前台确认后才是最终安排。"],["到店登记","在前台核对预约编号和到店信息。具体登记要求待机构确认。"],["与专业人员沟通","说明希望了解的问题和日常安排。是否适合开始训练、采用什么方案，都需要专业人员评估和批准。"]] },
     { id:"home-article", title:"如何查看我的居家训练计划", type:"图文", topic:"居家训练", length:"约 1 分钟",
@@ -146,7 +145,7 @@ const RUI = (() => {
     });
     return {version:1,revision:0,seedDate:d,users,bookings,next:1021,
       reports:[{id:"R-1",uid:"u-c",kind:"身体不适",date:d,status:"待复核",reason:"训练中感到不适"}],
-      published:content.map(c=>c.id),config:{threshold:7,validDays:30,project:"到店康复评估体验",description:"达标后可保留一次到店评估体验资格。活动规则待机构确认。"},
+      catalog:content.map(c=>c.id),published:content.filter(c=>c.visible!==false).map(c=>c.id),config:{threshold:7,validDays:30,project:"到店康复评估体验",description:"达标后可保留一次到店评估体验资格。活动规则待机构确认。"},
       audit:[],read:[],lastEvent:0};
   }
   function guard(ok,message){if(!ok)throw Error(message);}
@@ -309,8 +308,10 @@ const RUI = (() => {
         p.feedback.push({date:d,course:a.course,feel:a.feel});message="感受已记录";break;
       }
       case "watch":{
-        own();guard(s.published.includes(a.content)&&Number.isFinite(a.time) && a.time>=0,"内容已下架或进度无效。");
-        p.viewed[a.content]=a.time;message="";break;
+        own();
+        const clip=content.find(c=>c.id===a.content&&c.file);
+        guard(clip&&s.published.includes(a.content)&&Number.isFinite(a.time)&&a.time>=0&&a.time<=clip.durationSec+1,"内容已下架或进度无效。");
+        p.viewed[a.content]=Math.min(clip.durationSec,a.time);message="";break;
       }
       case "publish":{
         guard(admin && content.some(item=>item.id===a.content),"请切换为管理员。");

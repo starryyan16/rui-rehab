@@ -33,7 +33,12 @@ function readData(raw){
   guard(arr(s.users,who)&&s.users.length>=3&&unique(s.users.map(p=>p.id))&&s.users.slice(0,3).map(p=>p.id).join(",")==="u-a,u-b,u-c");
   const ids=new Set(s.users.map(p=>p.id));
   guard(obj(s.config)&&has(s.config.threshold,1,99)&&has(s.config.validDays,1,365)&&str(s.config.project)&&str(s.config.description));
-  guard(arr(s.published,id=>r.content.some(c=>c.id===id))&&unique(s.published)&&arr(s.read,str));
+  // Preserve local shelf choices across builds while picking up new, explicitly visible items.
+  if(s.catalog===undefined)s.catalog=["postpartum-leakage-intimacy","postpartum-back-pain","postpartum-anal-discomfort","assessment-video","assessment-article","home-article"];
+  guard(arr(s.catalog,str)&&unique(s.catalog)&&arr(s.published,id=>s.catalog.includes(id))&&unique(s.published)&&arr(s.read,str));
+  const active=new Set(s.published);
+  s.published=r.content.filter(c=>s.catalog.includes(c.id)?active.has(c.id):c.visible!==false).map(c=>c.id);
+  s.catalog=r.content.map(c=>c.id);
   const issued=new Set();
   guard(has(s.next,1,Number.MAX_SAFE_INTEGER)&&arr(s.bookings,b=>{
     if(!obj(b)||!ids.has(b.uid)||!/^AP-\d+$/.test(b.id)||issued.has(b.id)||Number(b.id.slice(3))>=s.next)return false;

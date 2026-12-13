@@ -1,9 +1,10 @@
+import {videoCode} from "../scripts/videos.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 const source=["upstream/admin/appointment-projects.js","src/imported.js","src/model.js","src/store.js"].map(file=>readFileSync(new URL("../"+file,import.meta.url),"utf8")).join("\n");
-const make=localStorage=>vm.runInNewContext(source+"\n;({RUI,firstRead,readData})",{window:{},localStorage});
+const make=localStorage=>vm.runInNewContext(videoCode+source+"\n;({RUI,firstRead,readData})",{window:{},localStorage});
 const {RUI:R,readData}=make({});
 const d="2026-12-13",staff={role:"pro"},user={role:"patient",uid:"u-a"};
 const clone=v=>readData(JSON.stringify(v));

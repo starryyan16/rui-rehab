@@ -2,12 +2,13 @@ import {readFile,writeFile,copyFile,mkdir,stat} from "node:fs/promises";
 import {resolve,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {Script} from "node:vm";
+import {videos,videoCode} from "./videos.mjs";
 
 export const root=fileURLToPath(new URL("../",import.meta.url));
 const read=(name)=>readFile(join(root,name),"utf8");
 const loadAdmin=(name)=>read("upstream/admin/"+name);
 const joinAll=async(files)=> (await Promise.all(files.map(read))).join("\n");
-export const mediaNames=["breath-guided-3.mp3","slow5-standard.mp3",...["postpartum-leakage-intimacy","postpartum-anal-discomfort","postpartum-back-pain","assessment"].flatMap(v=>[v+".mp4",v+".jpg"])];
+export const mediaNames=["breath-guided-3.mp3","slow5-standard.mp3",...videos.flatMap(v=>[v.file+".mp4",v.file+".jpg"])];
 export function replaceOne(input,find,value){
   const before=input.split(find);
   if(before.length!==2)throw Error("Unexpected match count for "+find.slice(0,80)+": "+(before.length-1));
@@ -45,7 +46,7 @@ export async function legacy(){
 export async function sources(){
   const css=await joinAll(["base","views","sheet","mobile"].map(k=>"src/"+k+".css"));
   const html=await read("src/index.html");
-  const logic=await joinAll(["upstream/admin/catalog.js","upstream/admin/appointment-projects.js",
+  const logic=videoCode+await joinAll(["upstream/admin/catalog.js","upstream/admin/appointment-projects.js",
     ...["imported","model","art","lake","store","core","dashboard","booking","management","library","patient","planning","safety","player","followup","modules","paired","display","navigation","app"].map(k=>"src/"+k+".js")]);
   const js='(function(){\n"use strict";\nconst MEDIA={};\nconst STANDALONE=false;\nconst ADMIN_SOURCE='+JSON.stringify(await legacy())+';\n'+logic+'\n})();\n';
   new Script(js,{filename:"rui.js"});

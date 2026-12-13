@@ -321,6 +321,13 @@ def player_failures(ctx,p):
     assert not person(p)["pause"]
     click(p,"close")
     assert len(person(p)["history"])==before
+    p.route("**/media/assessment.mp4",lambda r:r.fulfill(status=200,content_type="video/mp4",body=b""))
+    click(p,"nav:library");click(p,"story:assessment-video")
+    expect(p.locator("#video-error")).to_contain_text("重试")
+    p.unroute("**/media/assessment.mp4")
+    click(p,"clip-retry")
+    p.wait_for_function("document.querySelector('#clip').duration>18")
+    assert not p.locator("#video-error").is_visible()
 def midnight(ctx,p):
     import datetime
     start=datetime.datetime.fromisoformat("2026-12-13T23:59:50+08:00")
@@ -367,10 +374,28 @@ def library_flow(ctx,p):
                 v.screenshot(path=OUT/("arrival-"+str(moment)+".png"))
         click(p,"close")
         assert person(p)["viewed"][item]>=4
+    click(p,"library-type:继续观看")
+    assert p.locator("#stories .content-item").count()==4
+    p.locator("#library-query").fill("腰背")
+    assert p.locator("#stories .content-item").count()==1
+    p.locator("#library-query").fill("没有匹配的主题")
+    expect(p.locator("#stories")).to_contain_text("未找到相关科普")
+    p.locator("#library-query").fill("")
+    click(p,"story:assessment-video")
+    p.wait_for_function("document.querySelector('#clip').currentTime>=14")
+    click(p,"clip-replay")
+    p.wait_for_function("document.querySelector('#clip').currentTime<1&&document.querySelector('#clip').currentTime>.05")
+    p.locator("#clip").evaluate("v=>{v.currentTime=v.duration-.24}")
+    expect(p.locator("#clip-state")).to_contain_text("已看完")
+    click(p,"close")
+    assert p.locator("#stories .content-item").count()==3
+    click(p,"library-type:全部")
+    expect(p.locator('[data-act="story:assessment-video"]')).to_contain_text("已看完")
     click(p,"story:"+ids[0]);p.wait_for_function("document.querySelector('#clip').currentTime>=4")
     click(p,"from-story:"+ids[0])
     click(p,"pick-time:14:30");field(p,"contact").check();save(p)
     assert snapshot(p)["bookings"][-1]["source"]=="科普预约"
+    expect(p.locator("#sheet")).to_contain_text("来源内容")
     click(p,"close");click(p,"nav:library");click(p,"library-type:图文")
     assert p.locator(".story").count()==2
     click(p,"story:home-article");assert p.locator(".reading").is_visible()

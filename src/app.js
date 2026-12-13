@@ -41,7 +41,7 @@ function navigate(tab,patient=ui.patient,{keep=false,write=true}={}){
   if(ui.tab==="module"&&!moduleById(ui.legacy))ui.tab="apps";
   if(!keep){
     ui.filters.search="";ui.filters.status="";ui.dates.bookings="";
-    ui.filters.review="";ui.filters.type="";ui.filters.users="";ui.libraryType="全部";
+    ui.filters.review="";ui.filters.type="";ui.filters.users="";ui.filters.library="";ui.libraryType="全部";
     ui.recordMonth=today.slice(0,7);
     if(ui.tab==="home")ui.dates.agenda=today;
   }
@@ -175,6 +175,10 @@ function handle(cmd){
     case "cross-review":if(ui.role==="desk")ui.role="admin";navigate("reviews",false);return reviewDetail(arg);
     case "library-type":ui.libraryType=arg;return render();
     case "story":return story(arg);
+    case "clip-replay":{
+      const el=$("clip");if(!el)return;
+      el.currentTime=0;el.play().catch(()=>{if(el.isConnected)setError("请点击视频播放按钮继续。");});return;
+    }
     case "publish":return publish(arg);
     case "from-story":hideSheet();return bookSheet({source:"科普预约",content:arg});
     case "campaign-edit":return editCampaign();
@@ -229,6 +233,7 @@ document.addEventListener("input",e=>{
   const el=e.target;
   if(el.id==="booking-query"){ui.filters.search=el.value;$("booking-results").innerHTML=bookingResults();}
   if(el.id==="user-query"){ui.filters.users=el.value;$("user-results").innerHTML=userRows();}
+  if(el.id==="library-query"){ui.filters.library=el.value;$("stories").innerHTML=stories();}
   if(el.id==="global-query")$("results").innerHTML=results(el.value);
   if(el.id==="app-query")$("app-directory").innerHTML=appDirectory(el.value);
   if(el.name==="time")markTime(el.value);

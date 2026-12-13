@@ -173,3 +173,7 @@
 .check-list .i{color:var(--blue);margin-top:2px}
 .check-list .needs-time .i{color:var(--gold)}
 @media(max-width:379px){.plan-strip{gap:3px}.plan-strip small{font-size:.72rem}}
+.thumbnail .watched{position:absolute;height:4px;left:0;bottom:0;background:var(--blue);box-shadow:0 0 0 1px #fff6}
+.clip-state{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.clip-state .btn{min-height:44px;padding-inline:8px}
+#video-error:not(:empty){display:grid;gap:10px}
