@@ -1,5 +1,5 @@
 "use strict";
-function bookSheet({id="",mode="",source="自助预约",content="",uid="",selectedDay=""}={}){
+function bookSheet({id="",mode="",source="自助预约",content="",uid="",selectedDay="",selectedTime="",staffName=""}={}){
   const b=id?R.booking(data,id):null;
   const isAdmin=!ui.patient,approve=mode==="confirm",editing=mode==="reschedule",creating=!b;
   const p=b?R.profile(data,b.uid):uid?R.profile(data,uid):me();
@@ -7,7 +7,7 @@ function bookSheet({id="",mode="",source="自助预约",content="",uid="",select
   const original=b?.status==="已确认"?b.confirmed:b?.intent;
   const date=original?.slice(0,10) || selectedDay || (isAdmin?(ui.dates.bookings||today):R.day(today,1));
   const nearest=date<today?today:date;
-  const time=original?.slice(11)||"";
+  const time=original?.slice(11)||selectedTime;
   const officeBook=creating&&isAdmin;
   const activity=source==="打卡领取";
   const project=b?.project || (activity?p.claim?.project||data.config.project:R.projects[0]);
@@ -15,7 +15,7 @@ function bookSheet({id="",mode="",source="自助预约",content="",uid="",select
   const fields=`<div class="stack tight">
     ${officeBook?select("预约用户","uid",data.users.map(person=>[person.id,person.name+" · "+masked(person)]),p.id):userline(p)}
     ${chooseProject?select("预约项目","project",R.projects,project,"required"):kv([["预约项目",project],...(b?.confirmed?[["已确认时间",R.fmt(b.confirmed)]]:[]),...(approve?[["用户意向",R.fmt(b.intent)]]:[])])}
-    ${isAdmin&&!editing?select("治疗师","therapist",R.people,b?.therapist||R.people[0]):""}
+    ${isAdmin&&!editing?select("治疗师","therapist",R.people,b?.therapist||staffName||R.people[0]):""}
     <div class="form-pair">${input(isAdmin&&!editing?"到店日期":"意向日期","date",nearest,"date",`required min="${today}"`)}
     ${input(isAdmin&&!editing?"到店时间":"意向时间","time",time,"time","required")}</div>
     <div class="time-options" role="group" aria-label="常用时间">${R.times.map(t=>`<button type="button" ${action("pick-time:"+t)} aria-pressed="${time===t}">${t}</button>`).join("")}</div>
@@ -34,6 +34,7 @@ function bookSheet({id="",mode="",source="自助预约",content="",uid="",select
       if(ui.patient){navigate("visits");}
       else{
         if(ui.tab==="home")ui.dates.agenda=a.date;
+        if(ui.tab==="schedule")ui.dates.schedule=a.date;
         if(ui.tab==="appointments"&&!approve){ui.filters.status="";ui.filters.search="";ui.dates.bookings=a.date;}
         render();
       }

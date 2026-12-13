@@ -200,3 +200,19 @@ test("隔日和旧批准版本的播放不能计入新计划",()=>{
   assert.equal(saved.users[0].history.at(-1).approval,1);
   assert.ok(R.finished(saved.users[0],d,"breath"));
 });
+test("日历同时展示改期待确认的原时段和新意向，支持非整点与取消",()=>{
+  const initial=start(),id="AP-1010";
+  const find=(s,date,key)=>R.dailyGrid(s,date).flatMap(r=>r.cells).flatMap(c=>c[key]).map(b=>b.id);
+  assert.ok(find(initial,d,"held").includes(id));
+  assert.ok(find(initial,tomorrow,"requests").includes(id));
+  assert.equal(R.dailyGrid(initial,d).length,R.times.length);
+  const confirmed=apply(initial,{type:"confirm",id,rev:1,date:tomorrow,time:"10:07",therapist:R.people[2]},desk);
+  assert.ok(!find(confirmed,d,"held").includes(id));
+  assert.ok(!find(confirmed,tomorrow,"requests").includes(id));
+  const rows=R.dailyGrid(confirmed,tomorrow);
+  assert.equal(rows.length,R.times.length+1);
+  assert.equal(rows.find(r=>r.time==="10:07").cells[2].held[0].id,id);
+  const canceled=apply(confirmed,{type:"cancel",id,rev:2},desk);
+  assert.equal(R.dailyGrid(canceled,tomorrow).length,R.times.length);
+  assert.throws(()=>R.dailyGrid(initial,"N/A"));
+});

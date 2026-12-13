@@ -47,6 +47,26 @@ const RUI = (() => {
       therapists:live.filter(b=>b.confirmed===moment).map(b=>b.therapist)
     };
   }
+  function dailyGrid(s,date){
+    if(!validDate(date))throw Error("请选择有效日期。");
+    const groups=new Map();
+    const ensure=time=>{
+      if(!groups.has(time))groups.set(time,people.map(person=>({person,held:[],requests:[]})));
+      return groups.get(time);
+    };
+    for(const t of times)ensure(t);
+    const place=(b,stamp,queue)=>{
+      if(!stamp||!stamp.startsWith(date+" "))return;
+      const col=ensure(stamp.slice(11)).find(g=>g.person===b.therapist);
+      if(col)col[queue].push(b);
+    };
+    for(const b of s.bookings){
+      if(b.status==="已取消")continue;
+      place(b,b.confirmed,"held");
+      if(follow(b)&&b.intent!==b.confirmed)place(b,b.intent,"requests");
+    }
+    return [...groups].sort(([a],[b])=>a.localeCompare(b)).map(([time,cells])=>({time,cells}));
+  }
   const rest = (p,d) => p.rest===dow(d);
   const screened = p=>Array.isArray(p.screen)&&p.screen.length===IMPORTED.questions.length&&p.screen.every(v=>typeof v==="boolean");
   const gate = p => p.pause!==false ? "暂停待复核" : p.consent!==true ? "待授权" :
@@ -342,5 +362,5 @@ const RUI = (() => {
     guard(!occupied(s,null,moment,skip).therapists.includes(person),"这位治疗师的时段已占用，请更换时间或治疗师。");
   }
   const usage=(p,d)=>({ done:p.daily.filter(id=>finished(p,d,id)).length,total:p.daily.length });
-  return {projects,courses,slots,slotNames,content,today,day,days,screened,fits,scheduleAt,lastWeek,suggestion,difference,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,profile,booking,when,follow,canChange,occupied,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
+  return {projects,courses,slots,slotNames,content,today,day,days,screened,fits,scheduleAt,lastWeek,suggestion,difference,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,profile,booking,when,follow,canChange,occupied,dailyGrid,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
 })();

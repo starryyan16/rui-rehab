@@ -3,6 +3,7 @@ const staffMembers={admin:{name:"宋知夏",idx:6},pro:{name:"吴雨桐",idx:1},
 const adminSections=[
   ["home","工作台","grid",dashboard],
   ["appointments","预约管理","calendar",appointments],
+  ["schedule","预约日历","calendar",schedule],
   ["users","用户档案","users",users],
   ["reviews","训练管理","pulse",reviews],
   ["library","科普内容","book",library],
@@ -28,8 +29,8 @@ const sections=()=>ui.patient?userSections:adminSections.filter(([key])=>{
 const activeEntry=()=>sections().find(it=>it[0]===ui.tab)||sections()[0];
 const selectedProfile=()=>ui.patient?me():staffMembers[ui.role];
 function navButton(key,label,glyph,extra="",cmd=""){
-  const current=ui.tab===key||key==="apps"&&ui.tab==="module"||
-    key==="more"&&!["home","appointments","users","reviews"].includes(ui.tab)||
+  const current=ui.tab===key||key==="appointments"&&ui.tab==="schedule"||key==="apps"&&ui.tab==="module"||
+    key==="more"&&!["home","appointments","schedule","users","reviews"].includes(ui.tab)||
     key==="mine"&&cmd==="nav:mine"&&ui.tab==="records";
   return `<button type="button" class="nav-item" ${action(cmd||"nav:"+key)} title="${h(label)}" aria-label="${h(label)}" ${current?'aria-current="page"':""}>${icon(glyph,21)}<span>${h(label)}</span>${extra?`<small>${h(extra)}</small>`:""}</button>`;
 }
@@ -59,7 +60,7 @@ function dock(){
   return items.join("");
 }
 function showMore(){
-  const entries=sections().filter(([key])=>!["module","home","appointments","users","reviews"].includes(key));
+  const entries=sections().filter(([key])=>!["module","home","appointments","schedule","users","reviews"].includes(key));
   sheet("更多功能",`<div class="rows">
     ${entries.map(([k,l,g])=>row("nav:"+k,l,"",g)).join("")}
     ${row("search","搜索","","search")}

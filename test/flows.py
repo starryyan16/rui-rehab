@@ -109,6 +109,40 @@ def booking_flow(ctx,p):
     click(p,"booking:"+id)
     assert "已到店" in p.locator("#sheet").inner_text()
     assert p.locator('#sheet [data-act^="cancel:"]').count()==0
+def calendar_flow(ctx,p):
+    click(p,"nav:appointments");click(p,"booking-layout:schedule")
+    assert p.locator("#page").get_attribute("data-page")=="schedule"
+    grid=p.locator(".schedule-grid")
+    assert grid.locator("thead th").count()==4
+    assert grid.locator("tbody tr").count()==14
+    assert grid.locator(".slot-visit").count()==12
+    expect(grid.locator('[data-act="booking:AP-1010"]')).to_contain_text("原时段")
+    click(p,"schedule-day:1")
+    expect(grid.locator('[data-act="booking:AP-1010"]')).to_contain_text("新意向")
+    assert grid.locator(".slot-visit").count()==3
+    nextdate=p.locator("#schedule-date").input_value()
+    click(p,"slot-book:2|16:00")
+    assert field(p,"date").input_value()==nextdate
+    assert field(p,"time").input_value()=="16:00"
+    assert field(p,"therapist").input_value()=="许静怡"
+    field(p,"time").fill("16:13")
+    save(p);id=snapshot(p)["bookings"][-1]["id"]
+    click(p,"close")
+    assert grid.locator("tbody tr").count()==15
+    expect(grid.locator('[data-act="booking:'+id+'"]')).to_contain_text("林小禾")
+    click(p,"booking-layout:appointments")
+    assert p.locator("#booking-date").input_value()==nextdate
+    click(p,"booking:"+id);click(p,"cancel:"+id);save(p)
+    click(p,"booking-layout:schedule")
+    assert grid.locator("tbody tr").count()==14
+    click(p,"schedule-day:today");click(p,"schedule-day:-1")
+    assert not grid.locator(".free-slot").count()
+    click(p,"schedule-day:today")
+    p.set_viewport_size({"width":375,"height":810})
+    click(p,"booking:AP-1008")
+    assert "林小禾" in p.locator("#sheet").inner_text()
+    click(p,"close")
+    assert p.locator('#dock [data-act="nav:appointments"]').get_attribute("aria-current")=="page"
 def followup_flow(ctx,p):
     click(p,"new-book");click(p,"pick-time:09:00")
     assert "已有预约" in p.locator("#availability").inner_text()
@@ -581,7 +615,7 @@ def pair_flow(ctx,p):
     expect(client.locator("#page")).to_have_attribute("data-page","today")
     p.locator("#exit").click()
     expect(p.locator("#page")).to_have_attribute("data-page","home")
-flows=[pair_flow,memory_only,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
+flows=[pair_flow,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]

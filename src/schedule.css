@@ -1,0 +1,76 @@
+/* Appointment directory and per-therapist day view */
+.booking-heading,.booking-layout,.schedule-actions,.day-controls,.grid-person{display:flex;align-items:center}
+.booking-heading{flex-wrap:wrap;gap:12px 16px}
+.booking-heading>.btn{margin-left:auto;flex-shrink:0}
+.booking-layout{background:#e7ebf2;padding:4px;gap:3px;border-radius:15px;max-width:100%}
+.booking-layout button{border-radius:12px;min-height:36px;line-height:1.3;padding:7px 17px;font-weight:550;color:var(--secondary);font-size:.95rem;position:relative;white-space:nowrap}
+.booking-layout button:before{content:"";position:absolute;inset:-4px 0}
+.booking-layout [aria-pressed=true]{color:var(--blue);background:var(--paper);box-shadow:0 1px 3px #1c2d591a,0 0 0 1px #3647720a}
+.schedule-actions{padding:14px var(--space);gap:8px 14px;justify-content:space-between;flex-wrap:wrap;color:var(--muted);font-size:.93rem}
+.day-controls{margin-left:-10px;gap:2px;flex-wrap:wrap}
+.day-controls input{font-size:1rem;min-height:44px;width:auto;max-width:100%;color:var(--ink);text-align:center;font-weight:550}
+.day-controls .btn{padding-inline:10px}
+.day-controls .ib{color:var(--blue)}
+.schedule-grid{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0;overflow-wrap:anywhere;font-size:.94rem}
+.schedule-grid th{text-align:center;font-weight:550;color:var(--secondary)}
+.schedule-grid th:first-child{width:94px}
+.schedule-grid thead th{position:sticky;top:0;z-index:1;background:#f4f7fc;padding:13px 4px;border-block:1px solid var(--edge)}
+.grid-person{justify-content:center;gap:9px;text-align:left;color:var(--ink);font-weight:600}
+.grid-person small{display:block;font-size:.83rem;margin-top:2px;font-weight:450}
+.schedule-grid td{border-left:1px solid var(--line);padding:5px;vertical-align:middle;min-height:52px}
+.schedule-grid tr+tr>*{border-top:1px solid var(--line)}
+.schedule-grid tr:last-child>*{padding-bottom:11px}
+.free-slot,.slot-visit{min-height:44px;width:100%;border-radius:11px;min-width:0}
+.free-slot{color:#71819a}
+.slot-visit{display:grid;grid-template-columns:1fr auto;gap:1px 10px;text-align:left;padding:10px 12px;line-height:1.4;color:#134fac;background:#eaf2ff}
+.slot-visit+.slot-visit,.slot-visit+.free-slot{margin-top:5px}
+.slot-visit strong{font-size:1.01rem;min-width:0}
+.slot-visit span{font-weight:550;font-size:.84rem}
+.slot-visit small{font-size:.87rem;color:inherit;grid-column:1/-1;white-space:normal}
+.slot-visit.arrived{color:#126648;background:#e5f7ed}
+.slot-visit.requested{color:#8d4c07;background:#fff5e1;box-shadow:inset 0 0 0 1px #f2dcb8}
+.slot-visit.reserve{color:#6645b3;background:#f0ecff}
+.high-contrast .slot-visit,.high-contrast .booking-layout button[aria-pressed=true]{outline:1px solid currentColor;outline-offset:-1px}
+@media(hover:hover){
+  .free-slot:hover{color:var(--blue);background:#eff5ff}
+  .slot-visit:hover{box-shadow:inset 0 0 0 1px currentColor}
+}
+@media(max-width:1100px){
+  .booking-heading>.fine{order:3;flex-basis:100%}
+  .schedule-grid th:first-child{width:68px}
+  .slot-visit{gap:3px 6px;padding:8px}
+}
+@media(max-width:720px){
+  .schedule-actions{padding:12px var(--space)}
+  .schedule-actions input{font-size:16px}
+  .day-controls{margin-left:0;width:100%;gap:0;justify-content:space-between}
+  .day-controls .btn{padding:4px}
+  .day-controls input{flex:1;text-align:center;padding-inline:4px}
+  .grid-person{flex-direction:column;gap:3px}
+  .grid-person>div{text-align:center}
+  .schedule-grid th:first-child{width:52px}
+  .schedule-grid thead th{padding-block:9px}
+  .schedule-grid td{padding:4px}
+  .schedule-grid th{font-size:.88rem}
+  .slot-visit{display:flex;flex-direction:column;gap:2px;padding:7px 4px;line-height:1.4;text-align:center}
+  .slot-visit strong{font-size:.925rem}
+  .slot-visit small{display:none}
+  .slot-visit span,.grid-person small{font-size:.79rem}
+  .booking-heading{gap:10px 6px}
+  .booking-heading>.btn,.booking-layout button{padding-inline:12px;font-size:.94rem}
+}
+@media(max-width:430px){
+  .booking-layout button{padding-inline:10px}
+  .large-type .booking-layout svg{display:none}
+  .day-controls input{width:120px}
+  .large-type .schedule-grid th:first-child{width:58px}
+}
+@media(max-width:375px){
+  .booking-layout svg{display:none}
+  .booking-heading>.btn{padding-inline:10px}
+  .large-type .booking-heading>.btn svg{display:none}
+  .grid-person .avatar{display:none}
+  .schedule-grid th:first-child{width:50px}
+  .schedule-grid td{padding:3px}
+  .grid-person small{font-size:.747rem}
+}

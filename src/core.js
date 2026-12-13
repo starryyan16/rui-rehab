@@ -6,7 +6,7 @@ let {raw,data,locked,memoryOnly}=firstRead();
 let today=R.today();
 const ui={
   role:"admin",uid:"u-a",tab:"home",patient:false,compact:false,
-  dates:{agenda:today,bookings:""},filters:{status:"",search:"",review:"",type:"",users:"",library:""},
+  dates:{agenda:today,bookings:"",schedule:today},filters:{status:"",search:"",review:"",type:"",users:"",library:""},
   trend:7,back:null,expanded:false,libraryType:"全部",recordMonth:today.slice(0,7),
   clinic:"南塘店", adminName:"宋知夏",legacy:"",modal:null,audioMuted:false
 };

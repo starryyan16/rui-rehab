@@ -105,7 +105,7 @@ function bookingResults(){
   return `<div class="list-title"><h3>${d?R.md(d):"全部日期"}</h3><span>共 ${list.length} 条</span></div>${agendaRows(list,true)}`;
 }
 function appointments(){
-  return `<div class="stack">${subhead("预约管理","意向时间需前台确认。改期确认前保留原到店时间。",btn("新增预约","new-book","primary","plus"))}
+  return `<div class="stack">${bookingHeader(false)}
     <section class="panel"><div class="query">${searchInput("booking-query","姓名、预约编号或项目",ui.filters.search)}<div class="date-field"><input type="date" id="booking-date" aria-label="预约日期" value="${ui.dates.bookings}">${btn("重置","book-clear","text")}</div></div>
     ${filters([["","全部"],["active","有效预约"],["pending","待确认"],"改期待确认","已确认","已到店","已取消"],ui.filters.status,"filter")}
     <div id="booking-results">${bookingResults()}</div></section></div>`;

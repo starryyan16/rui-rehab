@@ -44,10 +44,10 @@ export async function legacy(){
   return replaceOne(doc,"</body>",'<script>window.__RUI_FRAME__=@@RUI_CONTEXT@@;<\/script><script>'+js+"<\/script></body>");
 }
 export async function sources(){
-  const css=await joinAll(["base","views","sheet","mobile"].map(k=>"src/"+k+".css"));
+  const css=await joinAll(["base","views","sheet","schedule","mobile"].map(k=>"src/"+k+".css"));
   const html=await read("src/index.html");
   const logic=videoCode+await joinAll(["upstream/admin/catalog.js","upstream/admin/appointment-projects.js",
-    ...["imported","model","art","lake","store","core","dashboard","booking","management","library","patient","planning","safety","player","followup","modules","paired","display","navigation","app"].map(k=>"src/"+k+".js")]);
+    ...["imported","model","art","lake","store","core","dashboard","booking","schedule","management","library","patient","planning","safety","player","followup","modules","paired","display","navigation","app"].map(k=>"src/"+k+".js")]);
   const js='(function(){\n"use strict";\nconst MEDIA={};\nconst STANDALONE=false;\nconst ADMIN_SOURCE='+JSON.stringify(await legacy())+';\n'+logic+'\n})();\n';
   new Script(js,{filename:"rui.js"});
   const pair=await read("src/pair.html");

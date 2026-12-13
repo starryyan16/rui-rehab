@@ -29,7 +29,7 @@ def run():
             p.on("pageerror",lambda error:errors.append(str(error)))
             for width in [1366,390]:
                 p.set_viewport_size({"width":width,"height":844})
-                for mode,views in [("admin","home appointments users reviews library campaign apps log"),("user","today plan visits library records mine")]:
+                for mode,views in [("admin","home appointments schedule users reviews library campaign apps log"),("user","today plan visits library records mine")]:
                     for view in views.split():
                         route(p,mode+"/"+view)
                         scan(p,str(width)+" "+mode+" "+view,report)

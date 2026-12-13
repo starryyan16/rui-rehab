@@ -50,6 +50,7 @@ function navigate(tab,patient=ui.patient,{keep=false,write=true}={}){
     ui.filters.review="";ui.filters.type="";ui.filters.users="";ui.filters.library="";ui.libraryType="全部";
     ui.recordMonth=today.slice(0,7);
     if(ui.tab==="home")ui.dates.agenda=today;
+    if(ui.tab==="schedule")ui.dates.schedule=today;
   }
   const hash=route();
   if(location.hash!==hash){
@@ -148,7 +149,26 @@ function handle(cmd){
     case "book-filter":return bookFilter(arg);
     case "filter":ui.filters.status=arg;return render();
     case "book-clear":return navigate("appointments");
-    case "new-book":return bookSheet({selectedDay:!ui.patient&&ui.tab==="home"?ui.dates.agenda:""});
+    case "new-book":return bookSheet({selectedDay:ui.tab==="schedule"?ui.dates.schedule:!ui.patient&&ui.tab==="home"?ui.dates.agenda:""});
+    case "booking-layout":{
+      if(ui.patient||arg===ui.tab)return;
+      if(arg==="schedule")ui.dates.schedule=ui.dates.bookings||today;
+      else if(arg==="appointments"){
+        ui.dates.bookings=ui.dates.schedule;
+        ui.filters.status="";ui.filters.search="";
+      }
+      return navigate(arg,false,{keep:true});
+    }
+    case "schedule-day":{
+      const date=arg==="today"?today:R.day(ui.dates.schedule,Number(arg));
+      if(R.validDate(date)){ui.dates.schedule=date;render(true);}return;
+    }
+    case "slot-book":{
+      if(ui.patient||ui.tab!=="schedule")return;
+      const [index,time]=arg.split("|"),person=R.people[Number(index)];
+      if(!person||ui.dates.schedule<today)return;
+      return bookSheet({selectedDay:ui.dates.schedule,selectedTime:time,staffName:person});
+    }
     case "register":return bookSheet({uid:arg});
     case "project":bookSheet();$("dialog-form").elements.project.value=R.projects[Number(arg)];return;
     case "pick-time":{
@@ -245,6 +265,12 @@ document.addEventListener("input",e=>{
   if(el.name==="time")markTime(el.value);
 });
 document.addEventListener("change",e=>{
+  if(e.target.id==="schedule-date"){
+    if(R.validDate(e.target.value)){
+      ui.dates.schedule=e.target.value;render(true);
+      $("schedule-date").focus({preventScroll:true});
+    }else e.target.value=ui.dates.schedule;
+  }
   if(e.target.id==="booking-date"){ui.dates.bookings=e.target.value;$("booking-results").innerHTML=bookingResults();}
 });
 $("sheet").addEventListener("submit",e=>{
@@ -268,7 +294,7 @@ function checkDay(){
   const next=R.today();
   if(next!==today){
     if(playing)stopMedia();
-    hideSheet();today=next;ui.dates.agenda=today;ui.recordMonth=today.slice(0,7);
+    hideSheet();today=next;ui.dates.agenda=today;ui.dates.schedule=today;ui.recordMonth=today.slice(0,7);
     render();toast("已切换至新的一天，日期按北京时间计算。");
   }
 }

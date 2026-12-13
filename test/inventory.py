@@ -57,14 +57,14 @@ def inventory(ctx,p,issues):
 def views(ctx,p,issues):
     for size in [320,375,390,430,540,600,740,768,820,920,1024,1080,1180,1280,1440,1760]:
         p.set_viewport_size({"width":size,"height":844})
-        for mode,views in [("admin","home appointments users reviews library campaign apps log"),("user","today plan visits library records mine")]:
+        for mode,views in [("admin","home appointments schedule users reviews library campaign apps log"),("user","today plan visits library records mine")]:
             for view in views.split():
                 p.goto(BASE+"#"+mode+"/"+view,wait_until="domcontentloaded")
                 expect(p.locator("#page")).to_have_attribute("data-page",view)
                 title=str(size)+" "+mode+" "+view
                 for section in ["#toolbar","#page","#dock"]:
                     check_layout(p.locator(section),title+" "+section,issues)
-                if size in [390,1280] and view in ["users","appointments","reviews","records","visits","library","campaign","mine","log"]:
+                if size in [390,1280] and view in ["users","appointments","schedule","reviews","records","visits","library","campaign","mine","log"]:
                     snap(p,("large-" if p.locator(".large-type").count() else "")+mode+str(size)+"-"+view)
         print("views",size,"issues",len(issues))
 def large_type(ctx,p,issues):
