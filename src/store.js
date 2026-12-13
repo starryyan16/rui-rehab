@@ -39,6 +39,7 @@ function readData(raw){
     if(!obj(b)||!ids.has(b.uid)||!/^AP-\d+$/.test(b.id)||issued.has(b.id)||Number(b.id.slice(3))>=s.next)return false;
     issued.add(b.id);
     return str(b.project)&&!!b.project.length&&str(b.source)&&str(b.therapist)&&has(b.rev,1,Number.MAX_SAFE_INTEGER)&&
+      (b.events===undefined||arr(b.events,e=>obj(e)&&date(e.date)&&str(e.label)&&str(e.actor)&&str(e.therapist)&&str(e.status)&&when(e.intent)&&(!e.confirmed||when(e.confirmed))))&&
       ["待确认","已确认","改期待确认","已到店","已取消"].includes(b.status)&&when(b.intent)&&
       (b.confirmed===null?["待确认","已取消"].includes(b.status):when(b.confirmed))&&(!b.expiry||date(b.expiry));
   }));

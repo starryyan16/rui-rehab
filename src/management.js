@@ -6,7 +6,7 @@ function userRows(){
     const items=data.bookings.filter(b=>b.uid===p.id && b.status!=="已取消");
     return `<button type="button" class="person-row" ${action("user:"+p.id)}>
     ${userline(p)}<div class="person-count">${items.length} 次预约</div>
-    <div class="person-count">${ui.role==="desk"?"":p.effective.length+" 天有效训练"}</div>
+    <div class="person-count">${ui.role==="desk"||!p.consent?"":p.effective.length+" 天有效训练"}</div>
     ${ui.role==="desk"?chip("档案","grey"):status(R.gate(p))}
     ${icon("right",16)}</button>`;
   }).join("")||empty("未找到用户","请尝试其他昵称或编号。") }`;
@@ -21,7 +21,8 @@ function userDetail(id){
   const p=R.profile(data,id);
   const records=activeBookings().filter(b=>b.uid===p.id).sort((a,b)=>R.when(b).localeCompare(R.when(a)));
   const review=p.requested||p.pause;
-  const info=ui.role==="desk"?"":`<div class="spread"><h3>居家训练</h3>${status(R.gate(p))}</div>${kv([["健康信息授权",p.consent?"演示已授权":"未授权"],["有效训练日",p.effective.length+" 天"],["最近有效日",p.effective.at(-1)||"暂无"],["方案",p.approved?"阶段一 · 基础感知":"待评估"]])}
+  const info=ui.role==="desk"?"":`<div class="spread"><h3>居家训练</h3>${status(R.gate(p))}</div>${kv([["健康信息授权",p.consent?"演示已授权":"未授权"],...(p.consent?[["有效训练日",p.effective.length+" 天"],["最近有效日",p.effective.at(-1)||"暂无"],["方案",p.approved?"阶段一 · 基础感知":"待评估"]]:[])])}
+    ${ui.role==="pro"&&p.consent?professionalSummary(p):""}
     ${review?btn("查看复核事项","review:"+id,"soft wide","shield"):""}`;
   sheet("用户档案",`<div class="stack tight">
     <div class="spread">${userline(p)}${chip(id.toUpperCase())}</div>
@@ -49,13 +50,14 @@ function reviews(){
 }
 function reviewDetail(id){
   if(ui.patient||ui.role==="desk")return;
-  const p=R.profile(data,id), pro=ui.role==="pro",report=data.reports.find(r=>r.uid===id&&r.kind==="身体不适"&&r.status==="待复核");
+  const p=R.profile(data,id), pro=ui.role==="pro",reports=data.reports.filter(r=>r.uid===id&&r.kind==="身体不适"&&r.status==="待复核");
   const flagged=p.screen?.some(Boolean);
   const valid=p.consent && p.screen && (p.pause||!flagged);
   const label=p.pause?"模拟复核并解除暂停":"模拟批准方案";
   const details=!pro?notice("当前为管理员。专业评估资料和复核签署仅向专业负责人展示。"):!p.consent?notice("用户未授权，无法查看健康资料或签署。","orange"):
     `${kv([["资料状态",p.screen?"已完成问答":"未完成建档"],["问答提示",flagged?"有待核实的回答":"无待核实提示"],["产后时间",p.profile.period||"未填写"],["分娩方式",p.profile.delivery||"未填写"],["方案",p.approved?"阶段一 · 基础感知":"演示方案 v1 · 待评估"]])}
-    ${report?notice(report.reason+" · "+report.date,"red","heart"):""}
+    ${reports.map(report=>notice(report.reason+" · "+report.date+" · "+report.id,"red","heart")).join("")}
+    ${answerDetails(p)}
     ${flagged?notice("问答仍有待核实项目。即使解除暂停，也需重新评估并批准后才能开始。","orange"):""}
     ${notice("此处仅模拟机构专业人员完成线下复核后的签署，不构成实际处方。正式方案待专业机构提供。","blue","shield") }`;
   sheet(p.pause?"不适复核":"方案审核",`<div class="stack tight">
@@ -63,7 +65,7 @@ function reviewDetail(id){
     ${!pro?btn("切换至专业负责人","switch-pro:"+p.id,"primary wide","person"):valid?`
       ${select("演示处理结论","decision",[["keep","继续暂缓"],["continue",label]],"keep")}
       ${check("signed","已模拟完成专业复核，确认签署本次结论") }`:btn("返回待办","close","soft wide")}
-    </div>`,{submit:pro&&valid?"签署演示结论":"",save:form=>act({type:"review",uid:id,decision:form.get("decision"),signed:form.has("signed")})});
+    </div>`,{submit:pro&&valid?"签署演示结论":"",save:form=>act({type:"review",uid:id,reviewIds:reports.map(r=>r.id),decision:form.get("decision"),signed:form.has("signed")})});
 }
 function techDetail(id){
   const item=data.reports.find(r=>r.id===id&&r.kind==="技术问题");
@@ -81,15 +83,22 @@ function showTasks(){
 function notifications(){
   const messages=messageList();
   sheet("通知",`<div class="stack tight">
-    ${messages.length?messages.map(m=>row(m.cmd,m.text,m.note,m.icon,m.color,!data.read.includes(m.id)?'<span class="unread" aria-label="未读"></span>':"")).join(""):empty("暂无新通知","","bell")}
+    ${messages.length?messages.map(m=>row("message:"+m.id,m.text,m.note,m.icon,m.color,!data.read.includes(m.id)?'<span class="unread" aria-label="未读"></span>':"")).join(""):empty("暂无新通知","","bell")}
     ${messages.some(m=>!data.read.includes(m.id))?btn("全部标为已读","mark-read","soft wide"):""}
     </div>`);
 }
 function messageList(){
   if(ui.patient){
-    return data.audit.filter(a=>a.uid===ui.uid&&a.who!==me().name).slice(0,15).map(a=>({text:a.label,note:a.details||a.date,cmd:a.details.startsWith("AP-")?"booking:"+a.details.split(" ")[0]:"nav:plan",icon:"bell",color:"blue",id:"user-"+ui.uid+"-"+a.id}));
+    return data.audit.filter(a=>a.uid===ui.uid&&(a.role?a.role!=="patient":a.who!==me().name)).slice(0,15).map(a=>{
+      const id=a.details.split(" ")[0],booking=R.booking(data,id);
+      const report=/技术反馈|模拟复核/.test(a.label);
+      return {text:a.label,note:booking?a.details:a.date,cmd:booking?"booking:"+id:report?"reports":"nav:plan",
+        icon:booking?"calendar":report?"chat":"bell",color:"blue",id:"user-"+ui.uid+"-"+a.id};
+    });
   }
-  return [...(ui.role==="desk"?[]:reviewList().map(p=>({text:p.pause?"身体不适待复核":"方案待审核",note:p.name,cmd:"review:"+p.id,icon:p.pause?"heart":"clipboard",color:p.pause?"red":"purple",id:"review-"+p.id+"-"+data.audit.filter(a=>a.uid===p.id).length}))),
+  const canceled=data.audit.filter(a=>a.label==="预约已取消"&&a.role==="patient"&&R.booking(data,a.details.split(" ")[0])).slice(0,8);
+  return [...(ui.role==="desk"?[]:reviewList().map(p=>({text:p.pause?"身体不适待复核":"方案待审核",note:p.name,cmd:"review:"+p.id,icon:p.pause?"heart":"clipboard",color:p.pause?"red":"purple",id:"review-"+p.id+"-"+(data.audit.find(a=>a.uid===p.id&&/提交身体不适|更新安全档案|复核|暂缓/.test(a.label))?.id||0)}))),
     ...pending().map(b=>({text:b.status==="待确认"?"新预约待确认":"改期待确认",note:R.profile(data,b.uid).name+" · "+R.fmt(b.intent),cmd:"booking:"+b.id,icon:"calendar",color:"blue",id:b.id+"-"+b.rev})),
-    ...techList().map(r=>({text:"技术反馈",note:R.profile(data,r.uid).name,cmd:"tech-view:"+r.id,icon:"chat",color:"orange",id:r.id}))];
+    ...techList().map(r=>({text:"技术反馈",note:R.profile(data,r.uid).name,cmd:"tech-view:"+r.id,icon:"chat",color:"orange",id:r.id})),
+    ...canceled.map(a=>({text:"用户已取消预约",note:a.who+" · "+a.details,cmd:"booking:"+a.details.split(" ")[0],icon:"calendar",color:"grey",id:"cancel-"+a.id}))].map(m=>({...m,id:ui.role+"-"+m.id}));
 }

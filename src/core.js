@@ -97,6 +97,12 @@ function readExternal(){
   }catch{
     locked=true;cleanup=null;stopMedia();hideSheet();render();return;
   }
+  // Reading a message in one pane must not discard another pane's draft.
+  if(next.revision>0&&JSON.stringify({...next,revision:0,read:[]})===JSON.stringify({...data,revision:0,read:[]})){
+    data=next;$("toolbar").innerHTML=toolbar();
+    if(ui.modal==="通知")notifications();
+    return;
+  }
   const previous=me(),same=R.profile(next,ui.uid),wasOpen=$("sheet").open;
   const appointment=$("sheet").dataset.booking;
   const keepAudio=playing&&same&&R.allowed(same,R.today())&&same.approval===previous?.approval&&same.daily.includes(playing.id)&&next.revision>0;

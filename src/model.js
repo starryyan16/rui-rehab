@@ -40,6 +40,14 @@ const RUI = (() => {
   const when = b => b.confirmed || b.intent;
   const follow = b => b.status==="待确认" || b.status==="改期待确认";
   const canChange = (b,d) => !["已到店","已取消"].includes(b.status) && (!b.confirmed || b.confirmed.slice(0,10)>=d);
+  // Slot hints in the form and final validation use the same reservation rules.
+  function occupied(s,uid,moment,skip){
+    const live=s.bookings.filter(b=>b.id!==skip && b.status!=="已取消");
+    return {
+      samePerson:live.some(b=>b.uid===uid&&(b.confirmed===moment||follow(b)&&b.intent===moment)),
+      therapists:live.filter(b=>b.confirmed===moment).map(b=>b.therapist)
+    };
+  }
   const rest = (p,d) => p.rest===dow(d);
   const screened = p=>Array.isArray(p.screen)&&p.screen.length===IMPORTED.questions.length&&p.screen.every(v=>typeof v==="boolean");
   const gate = p => p.pause!==false ? "暂停待复核" : p.consent!==true ? "待授权" :
@@ -160,12 +168,15 @@ const RUI = (() => {
     if(!staff)guard(actor.role==="patient" && p && p.id===actor.uid,"只能操作当前用户的记录。");
     const own=()=>guard(!staff && p?.id===actor.uid,"请从用户端操作。");
     const note=(label,details="")=>{
-      s.audit.unshift({id:++s.lastEvent,date:d,who:staff?roleNames[actor.role]:p.name,uid:p?.id,label,details});
+      s.audit.unshift({id:++s.lastEvent,date:d,who:staff?roleNames[actor.role]:p.name,role:actor.role,uid:p?.id,label,details});
       s.audit=s.audit.slice(0,200);
     };
+    const event=(item,label)=>({
+      date:d,actor:staff?roleNames[actor.role]:"用户",label,status:item.status,therapist:item.therapist,
+      intent:item.intent,confirmed:item.confirmed
+    });
     const hold=()=>({project:s.config.project,description:s.config.description,threshold:s.config.threshold,from:d,expires:day(d,s.config.validDays-1),booking:null});
-    const noConflict=(uid,when,skip)=>guard(!s.bookings.some(item=>item.id!==skip && item.uid===uid && item.status!=="已取消" &&
-      (item.confirmed===when||follow(item)&&item.intent===when)),"该用户在这个时段已有预约，请更换时间。");
+    const noConflict=(uid,when,skip)=>guard(!occupied(s,uid,when,skip).samePerson,"该用户在这个时段已有预约，请更换时间。");
     let message="已保存",resultId="";
     switch(a.type){
       case "add-user":{
@@ -193,16 +204,20 @@ const RUI = (() => {
         noConflict(p.id,intent);
         const id="AP-"+s.next++;
         const confirmed=staff?intent:null;
+        if(!staff)guard(source!=="前台登记","请使用自助预约。");
         const therapist=people.includes(a.therapist)?a.therapist:people[(s.next-1)%people.length];
         if(confirmed)checkStaffTime(s,therapist,confirmed);
         s.bookings.push({id,uid:p.id,intent,confirmed,status:confirmed?"已确认":"待确认",therapist,project,source,rev:1,
           contactConsent:!staff,expiry:claim?.expires||null,content:a.content||null});
+        const created=s.bookings.at(-1);
+        created.events=[event(created,staff?"前台登记并确认":"提交预约")];
         if(claim)p.claim={...claim,booking:id};
         message=staff?"预约已登记":"预约已提交，等待前台确认";resultId=id;
         note(staff?"登记预约":"提交预约",id+" · "+project);break;
       }
       case "reschedule":case "confirm":case "cancel":case "arrive":{
         guard(b && p && b.rev===a.rev,"预约已变更，请重新打开记录。");
+        if(!b.events)b.events=[{...event(b,"原预约记录"),actor:"演示资料",date:s.seedDate}];
         if(a.type==="arrive"){
           guard(b.status==="已确认" && b.confirmed.slice(0,10)<=d,"仅可登记已到日期的已确认预约。");
           b.status="已到店";message="已登记到店";
@@ -224,7 +239,7 @@ const RUI = (() => {
             b.intent=target;b.status=b.confirmed?"改期待确认":"待确认";message="改期申请已提交";
           }
         }
-        b.rev++;resultId=b.id;note(message,b.id+" · "+b.project);break;
+        b.rev++;b.events.push(event(b,message));resultId=b.id;note(message,b.id+" · "+b.project);break;
       }
       case "profile":{
         own();
@@ -253,9 +268,12 @@ const RUI = (() => {
       case "review":{
         guard(pro && a.signed===true,"只有专业负责人完成模拟签署后才能复核。");
         guard(p && p.consent && p.screen && (p.pause||p.requested),"请先完成建档和授权。");
+        const open=s.reports.filter(r=>r.uid===p.id&&r.kind==="身体不适"&&r.status==="待复核");
+        if(open.length||a.reviewIds)guard(Array.isArray(a.reviewIds)&&a.reviewIds.join("|")===open.map(r=>r.id).join("|"),"反馈已变化，请重新核对。");
         if(a.decision==="continue"){
           if(p.pause){
-            for(const r of s.reports)if(r.uid===p.id&&r.kind==="身体不适"&&r.status==="待复核"){r.status="已复核";r.reviewed=d;}
+            guard(open.length>0,"没有待复核反馈。");
+            for(const r of open){r.status="已复核";r.reviewed=d;r.reviewer=roleNames[actor.role];}
             p.pause=false;message="已完成模拟复核";
           }else{
             guard(!p.screen.some(Boolean),"问答有待核实项目，请先重新评估。");
@@ -269,7 +287,7 @@ const RUI = (() => {
       }
       case "resolve":{
         const report=s.reports.find(r=>r.id===a.report && r.uid===p?.id && r.kind==="技术问题" && r.status==="待处理");
-        guard(report,"反馈不存在或已处理。");report.status="已处理";message="技术反馈已处理";note(message);break;
+        guard(report,"反馈不存在或已处理。");report.status="已处理";report.reviewed=d;report.reviewer=roleNames[actor.role];message="技术反馈已处理";note(message);break;
       }
       case "plan":{
         own();const item=plan(p,a.slots,Number(a.minutes),d);
@@ -319,8 +337,8 @@ const RUI = (() => {
     return {state:s,message,id:resultId};
   }
   function checkStaffTime(s,person,moment,skip){
-    guard(!s.bookings.some(b=>b.id!==skip && b.status!=="已取消" && b.therapist===person && b.confirmed===moment),"这位治疗师的时段已占用，请更换时间或治疗师。");
+    guard(!occupied(s,null,moment,skip).therapists.includes(person),"这位治疗师的时段已占用，请更换时间或治疗师。");
   }
   const usage=(p,d)=>({ done:p.daily.filter(id=>finished(p,d,id)).length,total:p.daily.length });
-  return {projects,courses,slots,slotNames,content,today,day,days,screened,fits,scheduleAt,lastWeek,suggestion,difference,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,profile,booking,when,follow,canChange,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
+  return {projects,courses,slots,slotNames,content,today,day,days,screened,fits,scheduleAt,lastWeek,suggestion,difference,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,profile,booking,when,follow,canChange,occupied,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
 })();

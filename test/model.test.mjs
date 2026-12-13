@@ -50,7 +50,7 @@ test("技术反馈与不适分开，暂停后仅专业负责人可以签署模�
   let s=apply(start(),report);
   assert.ok(R.allowed(s.users[0],d));
   s=apply(s,{...report,kind:"身体不适"});
-  const review={type:"review",uid:"u-a",decision:"continue",signed:true};
+  const review={type:"review",uid:"u-a",decision:"continue",signed:true,reviewIds:["R-3"]};
   assert.ok(!R.allowed(s.users[0],d));
   assert.throws(()=>apply(s,{type:"session",course:"breath",at:918,ended:true}));
   assert.throws(()=>R.plan(s.users[0],["am"],30,d));
@@ -146,4 +146,47 @@ test("缺失问答、非布尔授权、缺失审批日期等异常数据都不�
     assert.ok(!R.allowed(p,d));
     assert.throws(()=>R.plan(p,["pm"],45,d));
   }
+});
+test("同一预约保留变更时间、来源与角色，取消释放新时段",()=>{
+  let s=apply(start(),request);
+  const id=s.bookings.at(-1).id;
+  const applyChange=(type,rev,time,actor)=>{s=apply(s,{type,id,rev,date:tomorrow,time,therapist:R.people[0]},actor);};
+  const first=tomorrow+" 16:00",second=tomorrow+" 15:00";
+  assert.equal(R.occupied(s,"u-a",first).samePerson,true);
+  assert.deepEqual([...R.occupied(s,"u-a",first).therapists],[]);
+  applyChange("confirm",1,"16:00",desk);
+  applyChange("reschedule",2,"15:00",patient);
+  assert.equal(R.occupied(s,"u-a",first).samePerson,true);
+  assert.equal(R.occupied(s,"u-a",second).samePerson,true);
+  assert.equal(R.occupied(s,"u-a",first,id).samePerson,false);
+  assert.deepEqual([...R.occupied(s,"u-a",first).therapists],[R.people[0]]);
+  assert.deepEqual([...R.occupied(s,"u-a",second).therapists],[]);
+  applyChange("confirm",3,"15:00",admin);
+  applyChange("cancel",4,"15:00",patient);
+  assert.equal(R.occupied(s,"u-a",second).samePerson,false);
+  const events=R.booking(s,id).events;
+  assert.equal(events.map(v=>v.actor).join("|"),"用户|前台接待|用户|管理员|用户");
+  assert.equal(events[2].intent,second);assert.equal(events[2].confirmed,first);
+  assert.equal(events[4].confirmed,second);
+  assert.throws(()=>apply(s,{...request,source:"前台登记"}),/自助预约/);
+  const b=s.bookings.find(v=>v.status==="已确认");
+  s=apply(s,{type:"cancel",id:b.id,rev:1},desk);
+  assert.equal(R.booking(s,b.id).events[0].confirmed,b.confirmed);
+});
+test("多个未解决上报须全部查看后再签署，技术反馈另行处理",()=>{
+  let s=start();
+  const report={type:"report",kind:"身体不适",reason:"演示"};
+  s=apply(s,report);s=apply(s,{...report,kind:"技术问题"});s=apply(s,report);
+  const decision={type:"review",uid:patient.uid,signed:true,decision:"continue"};
+  for(const reviewIds of [undefined,[],["R-2"],["R-4"],["R-3","R-2"]]){
+    assert.throws(()=>apply(s,{...decision,reviewIds},pro),/重新核对/);
+  }
+  s=apply(s,{...decision,reviewIds:["R-4","R-2"]},pro);
+  assert.ok(!R.profile(s,patient.uid).pause);
+  assert.equal(s.reports.filter(r=>r.uid===patient.uid&&r.reviewer==="专业负责人"&&r.reviewed===d).length,2);
+  assert.equal(s.reports[1].status,"待处理");
+  s=apply(s,{type:"resolve",report:"R-3",uid:patient.uid},desk);
+  assert.equal(s.reports[1].reviewer,"前台接待");
+  assert.equal(s.reports[1].reviewed,d);
+  assert.ok(R.profile(s,"u-c").pause);
 });

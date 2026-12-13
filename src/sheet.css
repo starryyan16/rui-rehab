@@ -90,3 +90,25 @@ dd{text-align:right;font-weight:500}
   .month-grid button:hover{box-shadow:inset 0 0 0 1px #7daaff}
 }
 
+/* The schedule legend and history stay inside the existing sheets. */
+#availability:empty{display:none}
+.free-staff{display:flex;flex-wrap:wrap;margin-top:9px;gap:9px}
+.free-staff .btn{flex:1 1 120px;min-height:44px}
+.time-options .busy{text-decoration:line-through;text-decoration-thickness:1.5px}
+.time-options .busy[aria-pressed=true]{background:#fff6e4;color:#7c4509;box-shadow:inset 0 0 0 1px #ebb359}
+.drawer{padding:0 3px;overflow-wrap:anywhere}
+.drawer summary{padding:13px 0 11px;min-height:46px;cursor:pointer;font-size:1rem;font-weight:560;color:var(--blue);border-top:1px solid var(--line)}
+.drawer summary span{float:right;color:var(--muted);font-size:.87rem;font-weight:450;line-height:1.75}
+.drawer h3{font-size:1rem;margin:18px 0 9px}
+.response-list{margin-bottom:12px}
+.response-list>div{font-size:.935rem;display:flex;align-items:flex-start;gap:16px;justify-content:space-between;padding:9px 0}
+.response-list>div+div{border-top:1px solid var(--line)}
+.activity-log{list-style:none;margin:9px 0 0;padding:0 6px;color:var(--secondary);font-size:.94rem}
+.activity-log li{position:relative;padding:0 0 18px 20px;overflow-wrap:anywhere}
+.activity-log li:last-of-type{padding-bottom:0}
+.activity-log li:not(:last-child):before{content:"";position:absolute;top:10px;bottom:-9px;width:2px;background:var(--edge);left:4px}
+.activity-log li:after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:#c3cfe1;left:0;top:6px}
+.activity-log li:first-child:after{background:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
+.activity-log strong{font-size:1rem;display:block;color:var(--ink);margin-bottom:2px}
+.activity-log small{display:block;margin-top:3px}
+.reports{margin-bottom:8px}

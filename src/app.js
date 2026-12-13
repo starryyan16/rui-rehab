@@ -120,6 +120,15 @@ function handle(cmd){
     case "reset":return resetSheet();
     case "search":return globalSearch();
     case "notifications":return notifications();
+    case "message":{
+      const m=messageList().find(note=>note.id===arg);
+      if(m){
+        if(!data.read.includes(arg))act({type:"read",ids:[arg]},{silent:true,keep:true,update:false});
+        $("toolbar").innerHTML=toolbar();
+        return handle(m.cmd);
+      }
+      return notifications();
+    }
     case "mark-read":if(act({type:"read",ids:messageList().map(m=>m.id)}))notifications();return;
     case "tasks":return showTasks();
     case "module":return openModule(arg);
@@ -136,7 +145,17 @@ function handle(cmd){
     case "new-book":return bookSheet({selectedDay:!ui.patient&&ui.tab==="home"?ui.dates.agenda:""});
     case "register":return bookSheet({uid:arg});
     case "project":bookSheet();$("dialog-form").elements.project.value=R.projects[Number(arg)];return;
-    case "pick-time":$("dialog-form").elements.time.value=arg;return markTime(arg);
+    case "pick-time":{
+      const time=$("dialog-form").elements.time;
+      time.value=arg;return time.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+    case "choose-therapist":{
+      const who=$("dialog-form").elements.therapist;
+      if(who && R.people.includes(arg)){
+        who.value=arg;who.dispatchEvent(new Event("input",{bubbles:true}));who.focus();
+      }
+      return;
+    }
     case "booking":return showBooking(arg);
     case "reschedule":case "confirm":return bookSheet({id:arg,mode:code});
     case "cancel":return cancelBooking(arg);
@@ -179,6 +198,7 @@ function handle(cmd){
     case "consent":return consent();
     case "withdraw":return sheet("撤回授权",`<div class="stack tight">${notice("撤回后当前方案将无法继续使用。重新建档和授权后还需等待专业人员批准。","orange","shield") }${btn("保留授权","consent","soft wide")}</div>`,
       {submit:"确认撤回",danger:true,save:()=>act({type:"withdraw"})});
+    case "reports":return reportHistory();
     case "discomfort":case "tech":if(playing)hideSheet();return reportSheet(code==="discomfort");
     case "course":return courseDetail(arg);
     case "play":case "restart":return beginAudio(arg,code==="restart");

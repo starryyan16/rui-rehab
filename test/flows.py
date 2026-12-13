@@ -109,6 +109,60 @@ def booking_flow(ctx,p):
     click(p,"booking:"+id)
     assert "已到店" in p.locator("#sheet").inner_text()
     assert p.locator('#sheet [data-act^="cancel:"]').count()==0
+def followup_flow(ctx,p):
+    click(p,"new-book");click(p,"pick-time:09:00")
+    assert "已有预约" in p.locator("#availability").inner_text()
+    expect(p.locator('#sheet [data-act="pick-time:09:00"]')).to_have_class("busy")
+    click(p,"choose-therapist:吴雨桐")
+    assert field(p,"therapist").input_value()=="吴雨桐"
+    assert not p.locator("#availability").is_visible()
+    save(p);id=snapshot(p)["bookings"][-1]["id"]
+    click(p,"cross-user:"+id);click(p,"reschedule:"+id)
+    click(p,"pick-time:14:30")
+    assert "你已有预约" in p.locator("#availability").inner_text()
+    click(p,"pick-time:11:30");save(p)
+    click(p,"cross-admin:"+id);click(p,"confirm:"+id);save(p)
+    p.locator("#sheet summary").click()
+    assert p.locator("#sheet .activity-log li").count()==3
+    trail=p.locator("#sheet .activity-log").inner_text()
+    assert "09:00" in trail and "11:30" in trail and "吴雨桐" in trail
+    snap(p,"timeline")
+    click(p,"cross-user:"+id);click(p,"cancel:"+id);save(p)
+    click(p,"mode:admin");click(p,"notifications")
+    msg=p.locator('#sheet [data-act^="message:admin-cancel"]')
+    expect(msg).to_contain_text(id)
+    msg.click()
+    assert "已取消" in p.locator("#sheet").inner_text()
+    click(p,"close");click(p,"notifications")
+    assert not p.locator('#sheet [data-act^="message:admin-cancel"] .unread').count()
+    click(p,"close");click(p,"mode:user")
+    click(p,"tech");save(p);click(p,"close")
+    for reason in ["训练中感到不适","训练结束后感到不适"]:
+        click(p,"discomfort")
+        p.locator(f'#sheet input[value="{reason}"]').check()
+        save(p);click(p,"close")
+    click(p,"nav:mine");click(p,"reports")
+    assert p.locator("#sheet .reports li").count()==3
+    assert "R-1" not in p.locator("#sheet").inner_text()
+    click(p,"close");click(p,"mode:admin");click(p,"nav:users");click(p,"user:u-a")
+    assert not p.locator("#sheet .drawer").count()
+    click(p,"review:u-a");click(p,"switch-pro:u-a")
+    for id in ["R-3","R-4"]:expect(p.locator("#sheet")).to_contain_text(id)
+    p.locator("#sheet summary").click()
+    assert p.locator("#sheet .response-list>div").count()==5
+    approve(p)
+    click(p,"nav:users");click(p,"user:u-a");p.locator("#sheet summary").first.click()
+    expect(p.locator("#sheet")).to_contain_text("有效日 / 应练日")
+    click(p,"close");click(p,"mode:user");click(p,"notifications")
+    p.locator('#sheet [data-act^="message:user-u-a-"]').first.click()
+    assert subject(p)=="反馈记录"
+    assert p.locator("#sheet .reports li").filter(has_text="已复核").count()==2
+    assert p.locator("#sheet .reports li").filter(has_text="待处理").count()==1
+    snap(p,"reports")
+    click(p,"close");click(p,"nav:mine");click(p,"consent");click(p,"withdraw");save(p)
+    click(p,"mode:admin");click(p,"nav:users");click(p,"user:u-a")
+    assert "有效训练日" not in p.locator("#sheet").inner_text()
+    assert not p.locator("#sheet .drawer").count()
 def safety_flow(ctx,p):
     click(p,"mode:user");click(p,"tech");save(p)
     assert subject(p)=="已提交" and not person(p)["pause"]
@@ -419,7 +473,7 @@ def pair_flow(ctx,p):
     expect(client.locator("#page")).to_have_attribute("data-page","today")
     p.locator("#exit").click()
     expect(p.locator("#page")).to_have_attribute("data-page","home")
-flows=[pair_flow,memory_only,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,library_flow,campaign_flow,two_tabs,mobile_flow,resilience]
+flows=[pair_flow,memory_only,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,library_flow,campaign_flow,two_tabs,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]

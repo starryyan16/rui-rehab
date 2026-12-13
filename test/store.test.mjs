@@ -11,7 +11,7 @@ test("合法快照可以从建档到恢复、采用安排和结束课程反复�
   let state=clone(R.seed(d));
   const step=(a,actor=user)=>{state=clone(R.evolve(state,a,actor,d).state)};
   step({type:"report",kind:"身体不适",reason:"演示"});
-  step({type:"review",uid:user.uid,signed:true,decision:"continue"},staff);
+  step({type:"review",uid:user.uid,reviewIds:["R-2"],signed:true,decision:"continue"},staff);
   step({type:"withdraw"});
   step({type:"profile",period:"暂不填写",delivery:"暂不填写",consent:true,screen:Array(5).fill(false)});
   step({type:"review",uid:user.uid,signed:true,decision:"continue"},staff);

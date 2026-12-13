@@ -131,6 +131,7 @@ function mine(){
   <div class="columns"><div class="stack">
     <section class="panel"><div class="pad spread">${userline(p)}${status(R.gate(p))}</div>
     ${row("safety","安全建档","核对档案及专业评估状态","shield","blue")}
+    ${row("reports","反馈记录","查看上报与处理进度","chat","mint")}
     ${row("consent","授权管理",p.consent?"演示已授权":"未授权","lock","purple")}
     ${row("ai","AI 本周安排","","spark","purple")}
     ${row("nav:visits","我的预约","","calendar","orange")}

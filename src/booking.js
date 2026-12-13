@@ -19,6 +19,7 @@ function bookSheet({id="",mode="",source="自助预约",content="",uid="",select
     <div class="form-pair">${input(isAdmin&&!editing?"到店日期":"意向日期","date",nearest,"date",`required min="${today}"`)}
     ${input(isAdmin&&!editing?"到店时间":"意向时间","time",time,"time","required")}</div>
     <div class="time-options" role="group" aria-label="常用时间">${R.times.map(t=>`<button type="button" ${action("pick-time:"+t)} aria-pressed="${time===t}">${t}</button>`).join("")}</div>
+    <div id="availability" aria-live="polite"></div>
     ${editing&&b.confirmed?notice("新时间确认前，原到店时间仍然保留。"):""}
     ${b?.expiry||activity?notice("预约有效期至 "+R.md(b?.expiry||p.claim?.expires||R.day(today,data.config.validDays-1))+"。"):""}
     ${ui.patient&&creating?check("contact","同意门店就本次预约联系我（演示，不会实际联系）"):""}
@@ -37,6 +38,7 @@ function bookSheet({id="",mode="",source="自助预约",content="",uid="",select
       }
       showBooking(result.id,result.message);
     }});
+  setupAvailability(b,isAdmin&&!editing);
 }
 function showBooking(id,message=""){
   const b=R.booking(data,id);
@@ -48,6 +50,8 @@ function showBooking(id,message=""){
   if(b.confirmed)items.push(["到店时间",R.fmt(b.confirmed)]);
   if(!b.confirmed||b.intent!==b.confirmed)items.push([b.status==="改期待确认"?"新意向时间":"意向时间",R.fmt(b.intent)]);
   items.push(["预约来源",b.source]);
+  const article=R.content.find(item=>item.id===b.content);
+  if(article)items.push(["来源内容",article.title]);
   sheet("预约详情",`<div class="stack tight">
     ${message?notice(message,"green","checkCircle"):""}
     <div class="spread">${userline(p)}${status(b.status)}</div>
@@ -58,6 +62,7 @@ function showBooking(id,message=""){
     ${arrive?btn("登记到店","arrive:"+id,"primary wide","check"):""}
     ${change?`<div class="form-pair">${btn("申请改期","reschedule:"+id,"soft") }${btn("取消预约","cancel:"+id,"soft text-danger")}</div>`:""}
     ${ui.patient&&R.follow(b)?btn("切到管理端确认","cross-admin:"+id,"subtle wide","laptop"):!ui.patient&&ui.role!=="desk"?btn("在用户端查看","cross-user:"+id,"subtle wide","phone"):""}
+    ${bookingTimeline(b)}
     ${!change&&!verify&&!arrive?btn("完成","close","soft wide"):""}
     </div>`);
   $("sheet").dataset.booking=id;
