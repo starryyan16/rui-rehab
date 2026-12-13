@@ -14,6 +14,7 @@ struct CheckError: Error, CustomStringConvertible {
     let viewport: NSWindow
     private var navError: String?
     private let base = "http://127.0.0.1:8768/rui/"
+    private let bundled=URL(fileURLWithPath:"delivery/rui-demo.html").standardizedFileURL
 
     init(width: Int, height: Int) {
         let config = WKWebViewConfiguration()
@@ -45,7 +46,7 @@ struct CheckError: Error, CustomStringConvertible {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping @MainActor (WKNavigationActionPolicy)->Void) {
         let url = action.request.url?.absoluteString ?? ""
-        decisionHandler(url.hasPrefix(base) || url.hasPrefix("about:") ? .allow : .cancel)
+        decisionHandler(url.hasPrefix(base) || url.hasPrefix("about:") || url.split(separator:"#").first.map(String.init)==bundled.absoluteString ? .allow : .cancel)
     }
     func check(_ expr: String, context: String = "window") async throws {
         let script = "(()=>{ const w=\(context),d=w?.document; if(!d)return false; const el=q=>d.querySelector(q); return !!(\(expr)) })()"
@@ -129,6 +130,21 @@ struct CheckError: Error, CustomStringConvertible {
         try await check("el('#sheet .chip')?.textContent==='已确认'",context:patient)
         for frame in [admin,patient,"window"] {try await check("w.errors.length===0",context:frame)}
         print("PASS WebKit 1440 px dual panes, submit, confirm and synchronized UI")
+        if FileManager.default.fileExists(atPath:bundled.path) {
+            view.loadFileURL(bundled,allowingReadAccessTo:bundled)
+            try await check("w.location.protocol==='file:'&&d.readyState==='complete'&&el('#offline-pair')?.contentWindow?.document.getElementById('scenario')")
+            let shell="window.document.getElementById('offline-pair').contentWindow"
+            let client=shell+".frames['rui-demo-user']"
+            try await check("el('#page')?.dataset.page==='today'&&w.errors.length===0",context:client)
+            try await action("el('#scenario').value='content';el('#scenario').dispatchEvent(new Event('change'))",context:shell)
+            try await check("el('#page')?.dataset.page==='library'",context:client)
+            try await action("trigger('story:assessment-video');const v=el('#clip');v.muted=true;v.play().catch(err=>w.clipError=err.toString())",context:client)
+            try await check("el('#clip').src.startsWith('blob:')&&el('#clip').currentTime>.08",context:client)
+            try await action("el('#clip').pause();trigger('close')",context:client)
+            try await action("el('#exit').click()",context:shell)
+            try await check("!el('#offline-pair')&&w.errors.length===0&&el('#page')?.dataset.page==='home'")
+            print("PASS WebKit portable file, nested user pane, embedded video and return to standard layout")
+        }
         view.stopLoading()
         viewport.close()
     }

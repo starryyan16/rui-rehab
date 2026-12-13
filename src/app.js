@@ -122,6 +122,7 @@ function handle(cmd){
     case "identity":case "as-patient":return chooseIdentity(arg);
     case "about":return about();
     case "display":return displaySettings();
+    case "offline-pair":if(STANDALONE&&typeof openStandalonePair==="function")openStandalonePair();return;
     case "walkthrough":return walkthrough();
     case "walk":return walk(arg);
     case "reset":return resetSheet();

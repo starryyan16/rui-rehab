@@ -565,6 +565,43 @@ def memory_only(ctx,p):
     assert p.locator(".stats strong").nth(2).inner_text()=="5"
     p.reload(wait_until="load")
     assert p.locator(".stats strong").nth(2).inner_text()=="4"
+def portable_pair(ctx,p):
+    outer=p.frame_locator("#offline-pair")
+    expect(outer.locator("#scenario")).to_have_value("home")
+    outer.locator("#scenario").select_option("booking")
+    staff=p.frame(name="rui-demo-admin");client=p.frame(name="rui-demo-user")
+    expect(client.locator("#sheet-title")).to_have_text("预约到店")
+    assert not outer.locator("#warning").is_visible()
+    click(client,"pick-time:16:30");field(client,"contact").check();save(client)
+    id=snapshot(client)["bookings"][-1]["id"]
+    expect(staff.locator('[data-act="booking:'+id+'"]')).to_be_visible()
+    click(client,"cross-admin:"+id)
+    expect(staff.locator("#sheet-title")).to_have_text("预约详情")
+    click(staff,"confirm:"+id);save(staff)
+    expect(client.locator("#sheet .chip")).to_have_text("已确认")
+    snap(p,"offline-pair-confirmed")
+    outer.locator("#scenario").select_option("content")
+    click(client,"story:assessment-video")
+    client.wait_for_function("document.querySelector('#clip')?.duration>18")
+    assert client.locator("#clip").evaluate("el=>el.src.startsWith('blob:')")
+    click(client,"close")
+    outer.locator("#scenario").select_option("training")
+    expect(client.locator("#sheet-title")).to_have_text("AI 安排")
+    click(client,"close");click(client,"course:breath");click(client,"play:breath")
+    client.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+    assert client.locator("#audio").evaluate("el=>el.src.startsWith('blob:')")
+    click(client,"close")
+    outer.locator("#exit").click()
+    expect(p.locator("#offline-pair")).to_have_count(0)
+    assert visit(p,id)["status"]=="已确认"
+    expect(p.locator("#page")).to_have_attribute("data-page","today")
+    click(p,"about");click(p,"offline-pair")
+    expect(outer.locator("#scenario")).to_be_visible()
+    p.set_viewport_size({"width":390,"height":844})
+    outer.locator('[data-switch=user]').click()
+    expect(outer.locator("#user-window")).to_be_visible()
+    outer.locator("#exit").click()
+    expect(p.locator("#offline-pair")).to_have_count(0)
 def guided_pair(ctx,p):
     p.goto(urljoin(BASE,"pair.html#intake"),wait_until="load")
     staff=p.frame(name="rui-demo-admin");client=p.frame(name="rui-demo-user")
@@ -666,7 +703,7 @@ def pair_flow(ctx,p):
     expect(client.locator("#page")).to_have_attribute("data-page","today")
     p.locator("#exit").click()
     expect(p.locator("#page")).to_have_attribute("data-page","home")
-flows=[pair_flow,guided_pair,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
+flows=[pair_flow,guided_pair,portable_pair,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]
@@ -675,6 +712,7 @@ def run():
         for flow in flows:
             if len(sys.argv)>1 and flow.__name__ not in sys.argv[1:]:continue
             if flow in [pair_flow,guided_pair] and BASE.endswith("rui-demo.html"):continue
+            if flow==portable_pair and not BASE.endswith("rui-demo.html"):continue
             if flow==player_failures and BASE.startswith("file:///"):continue
             ctx=browser.new_context(viewport={"width":1366,"height":860},locale="zh-CN",timezone_id="Asia/Shanghai",reduced_motion="reduce")
             ctx.set_default_timeout(4800)
@@ -683,10 +721,13 @@ def run():
             p.on("pageerror",lambda error:errors.append(str(error)))
             p.on("console",lambda msg:errors.append(msg.text[:160]) if msg.type=="error" else None)
             def monitor(req):
+                if BASE.endswith("rui-demo.html") and req.url.startswith(("file:","http:","https:")) and req.url.split("#")[0]!=BASE:
+                    errors.append("Not standalone: "+req.url.split("/")[-1])
                 if not req.url.startswith(("data:","blob:","file://","http://127.0.0.1:")):errors.append("Non-local URL: "+req.url[:120])
             ctx.on("request",monitor)
             try:
-                p.goto(BASE,wait_until="domcontentloaded")
+                where=BASE+"#admin/home" if BASE.endswith("rui-demo.html") and flow!=portable_pair else BASE
+                p.goto(where,wait_until="domcontentloaded")
                 flow(ctx,p)
                 assert not errors,errors
                 print("PASS",flow.__name__,flush=True)

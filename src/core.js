@@ -98,7 +98,7 @@ function primaryRecords(s){
   return JSON.stringify({...s,revision:0,read:[],users:s.users.map(p=>({...p,viewed:{}}))});
 }
 function readExternal(){
-  if(locked||memoryOnly)return;
+  if(locked||memoryOnly||ui.presenting)return;
   let next;
   try{
     const changed=localStorage.getItem(key);

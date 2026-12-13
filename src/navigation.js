@@ -114,6 +114,7 @@ function about(){
     <p>从管理端切换到用户端，可以用同一份虚构档案预约、确认到店、播放跟练和查看记录。</p>
     <div>${row("account","切换身份","管理、专业负责人、前台与演示用户","users")}
     ${!paired?row("walkthrough","体验指南","按步骤试用主要流程","book","purple"):""}
+    ${!paired&&STANDALONE?row("offline-pair","并排体验双端","在单文件中同步查看管理端和用户端","side","mint","","pair-link"):""}
     ${!paired&&!STANDALONE?`<a class="row pair-link" href="pair.html">${boxIcon("side","mint")}<span class="row-text"><strong>并排体验双端</strong><small>适合在电脑上同时查看管理端和用户端</small></span>${icon("right",15)}</a>`:""}
     ${row("display","显示设置","大字、对比度与动效","gear","grey")}
     ${!ui.patient&&ui.role==="admin"?row("nav:log","操作记录","查看本机双端动态","log","grey"):""}</div>
