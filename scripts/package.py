@@ -1,0 +1,101 @@
+"""Bundle the rui static site and its complete, reviewable source. Python 3.9+."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "delivery"
+SITES = ("index.html", "pair.html", "rui.css", "rui.js")
+MOVIES = ("rui-preview.mp4", "rui-preview-mobile.mp4")
+# No wildcards, auto-discovery or Git requirement in a source archive.
+# Add a new module deliberately, then check that the isolated rebuild still works.
+SOURCE = {
+    "": ".gitignore AGENTS.md README.md DESIGN.md HANDOFF.md",
+    "scripts": """arrival-film.swift build.mjs import-local.mjs offline.mjs
+        package.py preview-film.swift serve.mjs verify-offline.mjs verify-server.mjs videos.mjs""",
+    "src": """app.js art.js base.css booking.js core.js dashboard.js display.js followup.js
+        imported.js index.html lake.js legacy.css library.js management.js mobile.css model.js
+        modules.js navigation.js offline-pair.js pair.html paired.js patient.js planning.js
+        player.js safety.js schedule.css schedule.js sheet.css store.js videos.json views.css""",
+    "test": """accessibility.py contrast.test.mjs film-check.swift flows.py integration.test.mjs
+        inventory.py model.test.mjs playback.py release.py screens.py server.test.mjs
+        store.test.mjs tour.py videos.test.mjs webkit.swift""",
+    "upstream/admin": """admin.html app.js appointment-projects.js catalog.js modules.js
+        reference.js storage.js style.css""",
+}
+
+
+def media():
+    rows = json.loads((ROOT / "src/videos.json").read_text(encoding="utf-8"))
+    names = ["media/breath-guided-3.mp3", "media/slow5-standard.mp3"]
+    for row in rows:
+        stem = row["file"]
+        if not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", stem):
+            raise ValueError("Invalid video path")
+        names.extend("media/" + stem + ext for ext in (".mp4", ".jpg"))
+    if len(set(names)) != len(names):
+        raise ValueError("Duplicate media asset")
+    return tuple(names)
+
+
+def members():
+    assets = media()
+    sources = tuple((Path(directory) / name).as_posix() for directory, files in SOURCE.items()
+                    for name in files.split())
+    return {"rui-site.zip": (ROOT / "site", SITES + assets),
+            "rui-source.zip": (ROOT, sources + assets)}
+
+
+def checksum(file):
+    digest = hashlib.sha256()
+    with open(file, "rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def bundle(target, base, paths):
+    if len(set(paths)) != len(paths):
+        raise ValueError("Duplicate member")
+    with zipfile.ZipFile(target, "w") as archive:
+        for path in sorted(paths):
+            file = base / path
+            if not file.is_file() or file.resolve() != file or not file.stat().st_size:
+                raise ValueError("Check source file " + path)
+            if path.startswith("media/") and checksum(file) != checksum(ROOT / path):
+                raise ValueError("Rebuild site before packaging " + path)
+            info = zipfile.ZipInfo(path, date_time=(2026, 12, 13, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            info.compress_type = zipfile.ZIP_STORED if path.startswith("media/") else zipfile.ZIP_DEFLATED
+            archive.writestr(info, file.read_bytes())
+    with zipfile.ZipFile(target) as archive:
+        error = archive.testzip()
+        if error:
+            raise ValueError("Bad ZIP member " + error)
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    archives = members()
+    with tempfile.TemporaryDirectory(prefix=".rui-", dir=OUT) as tmp:
+        stage = Path(tmp)
+        for name, (base, files) in archives.items():
+            bundle(stage / name, base, files)
+            print(name, len(files), "files,", (stage / name).stat().st_size, "bytes")
+        # Optional tour clips are distributed separately and never served by the app.
+        clips = [name for name in MOVIES if (OUT / name).is_file()]
+        targets = [stage / name for name in archives] + [OUT / "rui-demo.html"] + [OUT / n for n in clips]
+        manifest = "".join(checksum(f) + "  " + f.name + "\n" for f in targets)
+        (stage / "SHA256SUMS").write_text(manifest, encoding="ascii")
+        for name in [*archives, "SHA256SUMS"]:
+            os.replace(stage / name, OUT / name)
+        print("SHA256SUMS", len(targets), "deliverables")
+
+
+if __name__ == "__main__":
+    main()

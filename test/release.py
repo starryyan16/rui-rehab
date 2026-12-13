@@ -1,0 +1,76 @@
+"""Check the ZIPs, rebuild from the source archive in isolation and compare every byte."""
+from pathlib import Path, PurePosixPath
+import hashlib
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from package import OUT, MOVIES, checksum, members, SITES, media
+
+if not __debug__:
+    raise SystemExit("Run without -O so all package checks are enabled")
+
+
+def inspect_zip(name, base, expected, extracted=None):
+    with zipfile.ZipFile(OUT / name) as archive:
+        assert sorted(expected) == archive.namelist(), "Extra, missing or duplicate file"
+        assert archive.testzip() is None
+        for info in archive.infolist():
+            path = info.filename
+            assert not PurePosixPath(path).is_absolute() and ".." not in PurePosixPath(path).parts
+            assert "\\" not in path and ":" not in path and "\x00" not in path
+            assert info.external_attr >> 16 == 0o100644
+            data = archive.read(info)
+            assert data and hashlib.sha256(data).hexdigest() == checksum(base / path), path
+            if not path.startswith("media/"):
+                assert b"/Users" + b"/" not in data and b"/var" + b"/folders/" not in data, path
+            if extracted is not None:
+                file = extracted / path
+                file.parent.mkdir(exist_ok=True, parents=True)
+                file.write_bytes(data)
+        print("PASS", name, "matches", len(expected), "expected files")
+
+
+def run(root, *args):
+    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=120)
+    if result.returncode:
+        print(result.stdout, result.stderr)
+        raise RuntimeError("Isolated check failed " + str(args))
+    print("PASS", args[1], result.stdout.strip().splitlines()[-1])
+
+
+def main():
+    packages = members()
+    checks = (OUT / "SHA256SUMS").read_text(encoding="ascii").splitlines()
+    names = [*packages, "rui-demo.html", *(n for n in MOVIES if (OUT / n).is_file())]
+    if "--with-tour" in sys.argv:
+        assert all(n in names for n in MOVIES)
+    assert checks == [checksum(OUT / n) + "  " + n for n in names]
+    assert set(packages["rui-site.zip"][1]) == set(SITES) | set(media())
+    if (ROOT / ".git").exists():
+        tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\x00")
+        included = set(packages["rui-source.zip"][1]) - set(media())
+        assert included == set(tracked) - {""}, "Update source allowlist or stage new files"
+    (ROOT / "review").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="rebuild-", dir=ROOT / "review") as tmp:
+        root = Path(tmp).resolve()
+        for name, (base, paths) in packages.items():
+            inspect_zip(name, base, paths, root if name == "rui-source.zip" else None)
+        run(root, "node", "scripts/build.mjs")
+        run(root, "node", "--test", *sorted(p.relative_to(root).as_posix() for p in (root / "test").glob("*.test.mjs")))
+        run(root, "node", "scripts/offline.mjs")
+        run(root, "node", "scripts/verify-offline.mjs")
+        for path in packages["rui-site.zip"][1]:
+            assert checksum(root / "site" / path) == checksum(ROOT / "site" / path)
+        assert checksum(root / "delivery/rui-demo.html") == checksum(OUT / "rui-demo.html")
+        run(root, sys.executable, "scripts/package.py")
+        for name in packages:
+            assert checksum(root / "delivery" / name) == checksum(OUT / name)
+    print("PASS: all checksums, clean source rebuild, tests, offline file and both reproducible ZIPs")
+
+
+if __name__ == "__main__":
+    main()
