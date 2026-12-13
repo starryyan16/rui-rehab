@@ -7,6 +7,7 @@ function safety(){
     ${kv([["个人档案",p.profile.period||"未填写"],["健康信息授权",p.consent?"已授权（演示）":"未授权"],
     ["适宜性问答",p.screen?p.screen.some(Boolean)?"需核实":"已填写":"待填写"],["专业方案",p.approved?"阶段一 · 基础感知":"待专业评估"],
     ...(p.approved?[["批准日期",p.approvedOn],["批准人","演示专业负责人"]]:[])])}
+    ${signoffHistory(p)}
     ${hint("资料和方案均为演示内容。完成问答不能替代专业评估。")}
     ${btn(p.screen?"更新建档信息":"开始建档","intake","primary wide")}
     ${btn("上报身体不适","discomfort","soft text-danger wide","alert")}

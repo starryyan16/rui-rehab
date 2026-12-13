@@ -55,3 +55,48 @@ test("禁用站点存储时明确降级到单页临时演示",()=>{
     assert.equal(result.data.version,1);
   }
 });
+test("旧快照可以追加专业签署，签署与反馈一一对应，备注不进入通用日志",()=>{
+  const before=R.seed(d);
+  delete before.signoffs;
+  let s=clone(before);
+  assert.equal(s.signoffs.length,0);
+  s=clone(R.evolve(s,{type:"report",kind:"身体不适",reason:"模拟不适"},user,d).state);
+  const review={type:"review",uid:user.uid,decision:"keep",signed:true,reviewIds:["R-2"],memo:"  仅供演示的备注  "};
+  assert.throws(()=>R.evolve(s,{...review,memo:"示".repeat(161)},staff,d),/160/);
+  assert.throws(()=>R.evolve(s,{...review,memo:123},staff,d),/160/);
+  s=clone(R.evolve(s,review,staff,d).state);
+  assert.equal(s.signoffs[0].memo,"仅供演示的备注");
+  assert.equal(s.signoffs[0].result,"暂停待复核");
+  assert.equal(s.signoffs[0].reviewer,R.staffMembers.pro.name);
+  assert.equal(s.signoffs[0].kind,"不适复核");
+  assert.doesNotMatch(JSON.stringify([s.users,s.audit,s.reports]),/仅供演示的备注/);
+  s=clone(R.evolve(s,{...review,decision:"continue",memo:""},staff,d).state);
+  assert.equal(s.signoffs.length,2);
+  assert.notEqual(s.signoffs[0].id,s.signoffs[1].id);
+  assert.equal(s.signoffs[0].result,"方案已批准");
+  assert.deepEqual([...s.signoffs[0].reportIds],["R-2"]);
+  const wrongOwner=clone(s);
+  wrongOwner.signoffs[0].reportIds=["R-1"];
+  assert.throws(()=>clone(wrongOwner));
+  const duplicate=clone(s);
+  duplicate.signoffs.push(duplicate.signoffs[0]);
+  assert.throws(()=>clone(duplicate));
+});
+test("新建账号首次方案为第 1 次批准，撤回后需重新审核且旧安排不复用",()=>{
+  let s=clone(R.seed(d));
+  const patient={role:"patient",uid:"u-b"};
+  const submit={type:"profile",period:"暂不填写",delivery:"暂不填写",consent:true,screen:Array(5).fill(false)};
+  const approve={type:"review",uid:patient.uid,signed:true,decision:"continue"};
+  s=clone(R.evolve(s,approve,staff,d).state);
+  assert.equal(s.users[1].approval,1);
+  assert.equal(s.signoffs[0].approval,1);
+  assert.equal(s.signoffs[0].kind,"方案审核");
+  s=clone(R.evolve(s,{type:"plan",slots:["am","pm"],minutes:30},patient,d).state);
+  s=clone(R.evolve(s,{type:"withdraw"},patient,d).state);
+  assert.ok(!R.allowed(s.users[1],d));
+  s=clone(R.evolve(s,submit,patient,d).state);
+  assert.ok(!R.allowed(s.users[1],d));
+  s=clone(R.evolve(s,approve,staff,d).state);
+  assert.equal(s.signoffs[0].approval,2);
+  assert.equal(R.scheduleAt(s.users[1],d),undefined);
+});

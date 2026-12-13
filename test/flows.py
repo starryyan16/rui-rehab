@@ -240,6 +240,48 @@ def safety_flow(ctx,p):
     click(p,"nav:mine");click(p,"consent");click(p,"withdraw");save(p)
     assert not person(p,"u-b")["consent"] and not person(p,"u-b")["approved"]
     click(p,"nav:today");assert not p.locator('[data-act^="course:"]').count()
+def signoff_flow(ctx,p):
+    click(p,"nav:reviews");click(p,"review:u-c");click(p,"switch-pro:u-c")
+    private="虚构的仅专业界面备注 <em>演示</em>"
+    field(p,"signed").check()
+    field(p,"memo").fill(private)
+    expect(field(p,"signed")).not_to_be_checked()
+    expect(p.locator("#form-error")).to_contain_text("重新确认")
+    field(p,"signed").check();save(p)
+    assert person(p,"u-c")["pause"]
+    click(p,"review:u-c")
+    p.locator(".signoffs summary").click()
+    expect(p.locator(".signoffs")).to_contain_text("继续暂缓")
+    expect(p.locator(".signoff-note")).to_have_text(private)
+    assert not p.locator(".signoff-note em").count()
+    approve(p)
+    assert not person(p,"u-c")["pause"]
+    assert private not in str(snapshot(p)["audit"])
+    p.reload(wait_until="load")
+    click(p,"nav:users");click(p,"user:u-c")
+    p.locator(".signoffs summary").click()
+    expect(p.locator(".signoffs li")).to_have_count(2)
+    expect(p.locator(".signoffs li").first).to_contain_text("已完成复核")
+    expect(p.locator(".signoff-note")).to_have_text(private)
+    snap(p,"professional-signoff")
+    click(p,"close")
+    for role in ["admin","desk"]:
+        choose(p,role);click(p,"nav:users");click(p,"user:u-c")
+        assert not p.locator(".signoffs").count()
+        assert private not in p.locator("#sheet").text_content()
+        click(p,"close")
+    choose(p,"u-c");click(p,"safety")
+    p.locator(".signoffs summary").click()
+    expect(p.locator(".signoffs li")).to_have_count(2)
+    assert private not in p.locator("#sheet").text_content()
+    assert not p.locator(".signoff-note").count()
+    click(p,"close");click(p,"nav:mine");click(p,"consent");click(p,"withdraw");save(p)
+    assert not person(p,"u-c")["consent"]
+    if p.locator("#sheet[open]").count():click(p,"close")
+    choose(p,"pro");click(p,"nav:users");click(p,"user:u-c")
+    assert not p.locator(".signoffs").count()
+    assert private not in p.locator("#sheet").text_content()
+
 def intake_flow(ctx,p):
     click(p,"nav:users");click(p,"add-user")
     # Treat a name containing markup as plain text everywhere.
@@ -500,6 +542,8 @@ def concurrent_forms(ctx,p):
     click(p,"nav:reviews");click(p,"review:u-a");click(p,"switch-pro:u-a")
     field(p,"signed").check()
     field(p,"decision").select_option("continue")
+    expect(field(p,"signed")).not_to_be_checked()
+    field(p,"signed").check()
     click(patient,"tech");save(patient);click(patient,"close")
     expect(field(p,"signed")).to_be_checked()
     click(patient,"discomfort");save(patient);click(patient,"close")
@@ -747,7 +791,7 @@ def pair_flow(ctx,p):
     expect(client.locator("#page")).to_have_attribute("data-page","today")
     p.locator("#exit").click()
     expect(p.locator("#page")).to_have_attribute("data-page","home")
-flows=[pair_flow,guided_pair,billing_pair,portable_pair,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
+flows=[pair_flow,guided_pair,billing_pair,portable_pair,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,signoff_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]

@@ -62,15 +62,27 @@ function reviewDetail(id){
   const details=!pro?notice("当前为管理员。专业评估资料和复核签署仅向专业负责人展示。"):!p.consent?notice("用户未授权，无法查看健康资料或签署。","orange"):
     `${kv([["资料状态",p.screen?"已完成问答":"未完成建档"],["问答提示",flagged?"有待核实的回答":"无待核实提示"],["产后时间",p.profile.period||"未填写"],["分娩方式",p.profile.delivery||"未填写"],["方案",p.approved?"阶段一 · 基础感知":"演示方案 v1 · 待评估"]])}
     ${reports.map(report=>notice(report.reason+" · "+report.date+" · "+report.id,"red","heart")).join("")}
-    ${answerDetails(p)}
+    ${answerDetails(p)}${signoffHistory(p)}
     ${flagged?notice("问答仍有待核实项目。即使解除暂停，也需重新评估并批准后才能开始。","orange"):""}
     ${notice("此处仅模拟机构专业人员完成线下复核后的签署，不构成实际处方。正式方案待专业机构提供。","blue","shield") }`;
   sheet(p.pause?"不适复核":"方案审核",`<div class="stack tight">
     <div class="spread">${userline(p)}${status(R.gate(p))}</div>${details}
     ${!pro?btn("切换至专业负责人","switch-pro:"+p.id,"primary wide","person"):valid?`
       ${select("演示处理结论","decision",[["keep","继续暂缓"],["continue",label]],"keep")}
+      ${field("专业备注（选填）",'<textarea name="memo" rows="2" maxlength="160" placeholder="仅填写虚构内容，备注只在专业负责人界面显示"></textarea>')}
       ${check("signed","已模拟完成专业复核，确认签署本次结论") }`:btn("返回待办","close","soft wide")}
-    </div>`,{observe:s=>[formSubject(s,id),s.reports.filter(r=>r.uid===id&&r.kind==="身体不适")],submit:pro&&valid?"签署演示结论":"",save:form=>act({type:"review",uid:id,reviewIds:reports.map(r=>r.id),decision:form.get("decision"),signed:form.has("signed")})});
+    </div>`,{observe:s=>[formSubject(s,id),s.reports.filter(r=>r.uid===id&&r.kind==="身体不适"),s.signoffs.find(e=>e.uid===id)?.id],submit:pro&&valid?"签署演示结论":"",save:form=>act({type:"review",uid:id,reviewIds:reports.map(r=>r.id),decision:form.get("decision"),memo:form.get("memo"),signed:form.has("signed")})});
+  const form=$("dialog-form");
+  if(pro&&valid){
+    const invalidate=()=>{
+      if(!form.elements.signed.checked)return;
+      form.elements.signed.checked=false;
+      $("form-error").textContent="结论或备注已修改，请重新确认签署。";
+    };
+    form.elements.decision.addEventListener("change",invalidate);
+    form.elements.memo.addEventListener("input",invalidate);
+    form.elements.signed.addEventListener("change",()=>{$("form-error").textContent="";});
+  }
 }
 function techDetail(id){
   const item=data.reports.find(r=>r.id===id&&r.kind==="技术问题");

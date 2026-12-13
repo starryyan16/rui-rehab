@@ -33,6 +33,7 @@ const RUI = (() => {
   const times = ["09:00","09:30","10:00","10:30","11:00","11:30","13:30","14:00","14:30","15:00","15:30","16:00","16:30","17:00"];
   const names = ["林小禾","周知晴","陈可欣","许念","沈初夏","江悦宁","苏晚晴","顾晨","叶安","唐婉清","杨思思","温予星","林静","夏恬","乔雨","孟鹿"];
   const people = ["宋知夏","吴雨桐","许静怡"];
+  const staffMembers={admin:{name:"宋知夏",idx:6},pro:{name:"吴雨桐",idx:1},desk:{name:"许悦悦",idx:4}};
   const roleNames = { admin:"管理员", pro:"专业负责人", desk:"前台接待" };
   const profile = (s,id) => s.users.find(p=>p.id===id);
   const booking = (s,id) => s.bookings.find(b=>b.id===id);
@@ -166,7 +167,7 @@ const RUI = (() => {
     return {version:1,revision:0,seedDate:d,users,bookings,next:1021,
       reports:[{id:"R-1",uid:"u-c",kind:"身体不适",date:d,status:"待复核",reason:"训练中感到不适"}],
       catalog:content.map(c=>c.id),published:content.filter(c=>c.visible!==false).map(c=>c.id),config:{threshold:7,validDays:30,project:"到店康复评估体验",description:"达标后可保留一次到店评估体验资格。活动规则待机构确认。"},
-      audit:[],read:[],lastEvent:0};
+      audit:[],read:[],signoffs:[],lastEvent:0};
   }
   function guard(ok,message){if(!ok)throw Error(message);}
   function field(v,len=60){guard(typeof v==="string" && !!v.trim() && v.trim().length<=len,"请检查必填项和字数。");return v.trim();}
@@ -287,6 +288,9 @@ const RUI = (() => {
       case "review":{
         guard(pro && a.signed===true,"只有专业负责人完成模拟签署后才能复核。");
         guard(p && p.consent && p.screen && (p.pause||p.requested),"请先完成建档和授权。");
+        const memo=a.memo??"";
+        guard(typeof memo==="string"&&memo.trim().length<=160,"复核备注请控制在 160 字以内。");
+        const kind=p.pause?"不适复核":"方案审核";
         const open=s.reports.filter(r=>r.uid===p.id&&r.kind==="身体不适"&&r.status==="待复核");
         if(open.length||a.reviewIds)guard(Array.isArray(a.reviewIds)&&a.reviewIds.join("|")===open.map(r=>r.id).join("|"),"反馈已变化，请重新核对。");
         if(a.decision==="continue"){
@@ -296,12 +300,18 @@ const RUI = (() => {
             p.pause=false;message="已完成模拟复核";
           }else{
             guard(!p.screen.some(Boolean),"问答有待核实项目，请先重新评估。");
-            p.approved=true;p.approval=(p.approval||1)+1;p.approvedOn=d;p.requested=false;message="演示方案已批准";
+            p.approved=true;p.approval=(p.approval??1)+1;p.approvedOn=d;p.requested=false;message="演示方案已批准";
           }
         }else{
           guard(a.decision==="keep","请选择处理方式。");
           message="已记录暂缓意见，状态保持不变";
         }
+        // Keep reviewer-only notes out of general notifications and the store log.
+        (s.signoffs??=[]).unshift({
+          id:"SG-"+(s.lastEvent+1),uid:p.id,date:d,kind,reviewer:staffMembers.pro.name,
+          decision:a.decision,memo:memo.trim(),reportIds:open.map(r=>r.id),result:gate(p),
+          approval:p.approved?(p.approval||1):null
+        });
         note(message,p.name);break;
       }
       case "resolve":{
@@ -362,5 +372,5 @@ const RUI = (() => {
     guard(!occupied(s,null,moment,skip).therapists.includes(person),"这位治疗师的时段已占用，请更换时间或治疗师。");
   }
   const usage=(p,d)=>({ done:p.daily.filter(id=>finished(p,d,id)).length,total:p.daily.length });
-  return {projects,courses,slots,slotNames,content,today,day,days,screened,fits,scheduleAt,lastWeek,suggestion,difference,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,profile,booking,when,follow,canChange,occupied,dailyGrid,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
+  return {projects,courses,slots,slotNames,content,today,day,days,screened,fits,scheduleAt,lastWeek,suggestion,difference,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,staffMembers,profile,booking,when,follow,canChange,occupied,dailyGrid,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
 })();

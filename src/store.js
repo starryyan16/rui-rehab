@@ -23,6 +23,7 @@ function readData(raw){
   const claim=v=>v===null||obj(v)&&str(v.project)&&str(v.description)&&has(v.threshold,1,99)&&date(v.from)&&date(v.expires)&&v.from<=v.expires&&(!v.booking||str(v.booking));
   const who=p=>obj(p)&&/^(?:u-[a-z]|demo-\d+)$/.test(p.id)&&has(p.idx,0,999)&&str(p.name)&&p.name.length>0&&p.name.length<=20&&
     /^000\d{8}$/.test(p.phone)&&str(p.phone)&&has(p.rest,0,6)&&[p.pause,p.approved,p.requested,p.consent].every(flag)&&
+    (p.approval===undefined||has(p.approval,p.approved?1:0,Number.MAX_SAFE_INTEGER))&&
     obj(p.profile)&&(p.screen===null||r.screened(p))&&(!p.approved||p.consent&&date(p.approvedOn)&&r.screened(p)&&!p.screen.some(Boolean))&&
     arr(p.daily,course)&&p.daily.join("|")==="breath|slow5"&&arr(p.effective,date)&&unique(p.effective)&&
     arr(p.history,e=>entry(e)&&Number.isFinite(e.at)&&e.at>=0&&e.at<=r.courses[e.course].duration+1&&flag(e.complete))&&
@@ -50,6 +51,16 @@ function readData(raw){
   }));
   guard(arr(s.reports,e=>obj(e)&&/^R-\d+$/.test(e.id)&&ids.has(e.uid)&&date(e.date)&&str(e.reason)&&
     (e.kind==="身体不适"?["待复核","已复核"].includes(e.status):e.kind==="技术问题"&&["待处理","已处理"].includes(e.status))));
+  guard(unique(s.reports.map(e=>e.id)));
+  if(s.signoffs===undefined)s.signoffs=[];
+  const signals=new Map(s.reports.filter(e=>e.kind==="身体不适").map(e=>[e.id,e.uid]));
+  guard(arr(s.signoffs,e=>obj(e)&&/^SG-\d+$/.test(e.id)&&ids.has(e.uid)&&date(e.date)&&
+    ["方案审核","不适复核"].includes(e.kind)&&["continue","keep"].includes(e.decision)&&
+    str(e.reviewer)&&str(e.memo)&&e.memo.length<=160&&arr(e.reportIds,id=>signals.get(id)===e.uid)&&
+    unique(e.reportIds)&&((e.kind==="不适复核")===(e.reportIds.length>0))&&
+    ["暂停待复核","待授权","待复核","待评估","方案已批准"].includes(e.result)&&
+    (e.approval===null||has(e.approval,1,Number.MAX_SAFE_INTEGER))));
+  guard(unique(s.signoffs.map(e=>e.id)));
   for(const p of s.users){
     guard(p.pause===s.reports.some(item=>item.uid===p.id&&item.kind==="身体不适"&&item.status==="待复核"));
     guard(!p.claim?.booking||s.bookings.some(b=>b.uid===p.id&&b.id===p.claim.booking&&b.status!=="已取消"));

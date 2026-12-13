@@ -1,5 +1,5 @@
 "use strict";
-const staffMembers={admin:{name:"宋知夏",idx:6},pro:{name:"吴雨桐",idx:1},desk:{name:"许悦悦",idx:4}};
+const staffMembers=R.staffMembers;
 const adminSections=[
   ["home","工作台","grid",dashboard],
   ["appointments","预约管理","calendar",appointments],

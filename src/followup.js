@@ -53,6 +53,23 @@ function answerDetails(p){
     ${hint("题目与判断规则待专业机构审定。")}</details>`;
 }
 
+function signoffHistory(p){
+  const professional=!ui.patient&&ui.role==="pro";
+  if(!p.consent||(!professional&&!(ui.patient&&p.id===ui.uid)))return "";
+  const rows=data.signoffs.filter(e=>e.uid===p.id);
+  if(!rows.length)return "";
+  return `<details class="drawer signoffs">
+    <summary>审核记录 <span>共 ${rows.length} 次</span></summary>
+    <ol class="activity-log">${rows.map(e=>{
+      const decision=e.decision==="keep"?"继续暂缓":e.kind==="不适复核"?"已完成复核":"已批准演示方案";
+      const ids=e.reportIds.length?" · "+e.reportIds.join("、"):"";
+      const signer=professional?h(e.reviewer)+" · ":"";
+      return `<li><strong>${h(e.kind)} · ${h(decision)}</strong>
+        <div>当时状态 · ${h(e.result)}</div>
+        ${professional&&e.memo?`<p class="signoff-note">${h(e.memo)}</p>`:""}
+        <small>${signer}专业负责人 · ${h(e.date)}${h(ids)}</small></li>`;
+    }).join("")}</ol></details>`;
+}
 function professionalSummary(p){
   if(ui.patient||ui.role!=="pro"||!p.consent)return "";
   const last=R.lastWeek(p,today);
@@ -65,7 +82,7 @@ function professionalSummary(p){
       ["已采用时段",plan?plan.blocks.map(b=>b.time).join("、"):"暂无"]])}
     <h3>最近的训练感受</h3>
     ${feelings.length?kv(feelings):hint("暂未记录训练感受。")}
-    </details>${answerDetails(p)}`;
+    </details>${answerDetails(p)}${signoffHistory(p)}`;
 }
 
 function reportHistory(){

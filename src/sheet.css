@@ -112,3 +112,6 @@ dd{text-align:right;font-weight:500}
 .activity-log strong{font-size:1rem;display:block;color:var(--ink);margin-bottom:2px}
 .activity-log small{display:block;margin-top:3px}
 .reports{margin-bottom:8px}
+.signoffs .activity-log{margin-top:14px}
+.signoffs .signoff-note{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:6px 0;font-size:.96rem}
+.field textarea[name=memo]{min-height:76px}
