@@ -314,3 +314,14 @@
   .lake{display:none}
 }
 
+.pair-link{color:var(--ink);text-decoration:none;font-weight:inherit}
+.mode-label{display:flex;justify-content:center;align-items:center;gap:6px;font-weight:600;font-size:.95rem;color:#1556d5;line-height:1.4;background:#e4edff;min-height:36px;padding-inline:18px;border-radius:23px}
+#shell.paired{border:0;box-shadow:none;border-radius:0}
+body:has(#shell.paired){padding:0;background:var(--canvas)}
+.paired #toolbar{min-height:68px;padding-top:10px;padding-bottom:10px}
+.paired .mobile-brand small,.paired .demo-badge{display:none}
+@media(max-width:740px){
+ .paired #toolbar{min-height:61px;padding-block:7px}
+ .mode-label{font-size:.93rem;background:none;color:#315c9c}
+ .paired #dock{bottom:calc(11px + var(--safe-bottom))}
+}

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eaf0fb">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>双端演示 · rui</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232354ed'/%3E%3Ctext x='8' y='43' font-family='Arial' font-size='35' font-weight='700' fill='white'%3Erui%3C/text%3E%3C/svg%3E">
+<style>
+:root{font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#131b2b;background:#e9effa;color-scheme:light;-webkit-font-smoothing:antialiased;--blue:#155be3;--space:clamp(14px,1.5vw,28px);--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;padding:0;margin:0}
+body{min-width:0;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 18% 0,#f6f9ff,transparent 62%),linear-gradient(140deg,#e1eafa,#e6ecf6 64%,#d0dff6);overflow:hidden}
+main,header{width:100%;max-width:2160px;margin-inline:auto}
+header{display:flex;align-items:center;gap:20px;justify-content:space-between;padding:calc(14px + var(--top)) var(--space) 15px}
+.heading,.heading a,.office,.launch,.stage,.flip,.pair-choice,.scenario,.button,.status{display:flex;align-items:center}
+.heading{gap:13px}
+.heading h1{font-size:1.12rem;margin:0;letter-spacing:-.02em;line-height:1.35;font-weight:650}
+.wordmark{font-size:2.12rem;font-weight:750;letter-spacing:-.055em;color:#11151d;line-height:1.12;margin-right:2px}
+a{text-decoration:none}
+.status{font-size:.83rem;gap:6px;color:#52617c;margin-top:1px}
+.status i{display:inline-block;width:7px;height:7px;border-radius:10px;background:#0d8b67}
+.status[role=alert] i{background:#ad4a2a}
+.stage{gap:16px}
+.scenario{position:relative;align-items:center}
+select,button,.button{font:inherit;color:inherit;font-size:.93rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+select,.button{position:relative;line-height:1.4;border-radius:22px;padding:11px 17px;min-height:44px;font-weight:550;background:rgba(255,255,255,.8);border:1px solid #d8e0ef;color:#305175;box-shadow:0 2px 5px #13265506}
+select{appearance:none;-webkit-appearance:none;padding-inline:19px 36px;color:var(--blue);font-weight:600}
+.scenario svg{position:absolute;right:13px;color:var(--blue);pointer-events:none}
+svg{flex-shrink:0}
+.button{gap:6px;white-space:nowrap;justify-content:center;background:none;border-color:transparent;box-shadow:none}
+.button:hover,select:hover{background:white}
+#hint{font-size:.924rem;color:#445370}
+:focus-visible{outline:3px solid #2962eb;outline-offset:3px}
+main{display:grid;flex:1;grid-template-columns:minmax(0,1fr) clamp(370px,27vw,428px);padding:0 var(--space) calc(var(--space) + var(--bottom));gap:var(--space);min-height:0}
+.pane{min-width:0;min-height:0;overflow:hidden;position:relative;border-radius:24px;background:#f6f7fb;border:1px solid rgba(255,255,255,.98);box-shadow:0 0 0 1px rgba(62,82,117,.1),0 18px 42px rgba(33,51,99,.1)}
+iframe{display:block;width:100%;height:100%;border:0;background:#f6f7fb;outline:none}
+.pane.attention{animation:cue .65s ease}
+@keyframes cue{0%,50%{box-shadow:0 0 0 3px #3a80fa,0 10px 20px #2169f111}100%{box-shadow:0 0 0 1px rgba(62,82,117,.1),0 18px 42px rgba(33,51,99,.1)}}
+.flip{display:none}
+[hidden]{display:none!important}
+#warning{font-size:.93rem;text-align:center;padding:10px 16px;color:#7c3a14;background:#fff4dc;line-height:1.5}
+#warning a{color:#13499b;text-decoration:underline}
+@media(max-width:1220px){
+ main{grid-template-columns:minmax(0,1fr) 364px}
+ #hint{max-width:330px;font-size:.85rem}
+ .stage{gap:10px}
+}
+@media(max-width:1119px){
+ :root{--space:14px}
+ #hint{display:none}
+ main{grid-template-columns:minmax(0,1fr) 349px}
+ .pane{border-radius:20px}
+}
+@media(max-width:1039px){
+ header{padding-top:calc(var(--top) + 10px);padding-bottom:10px;gap:10px}
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .flip{display:flex;gap:2px;background:#d4deeea3;border-radius:14px;padding:4px}
+ .flip button{background:transparent;border:0;border-radius:11px;padding:7px 13px;min-height:35px;color:#46556d;white-space:nowrap;font-weight:550}
+ .flip button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 4px #17345a1c}
+ main[data-visible="user"] .office,main[data-visible="admin"] .client{display:none}
+ .heading{gap:10px}
+}
+@media(max-width:740px){
+ .heading>div{display:none}
+ main{padding:0}
+ .pane{border:0;border-radius:0}
+ .stage{gap:6px}
+ .heading .wordmark{font-size:1.78rem}
+ .button{padding:6px;color:#214689}
+ .button span{display:none}
+}
+@media(max-width:500px){
+ .heading{display:none}
+ .flip button{font-size:.85rem;padding-inline:11px}
+ .scenario select{padding:8px 22px 8px 11px;font-size:.85rem;min-height:42px}
+ .scenario svg{right:7px;width:14px}
+ header{padding-inline:10px;gap:3px}
+ .button{padding:5px 0;min-width:34px}
+}
+@media(prefers-reduced-motion:reduce){.pane.attention{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="heading"><a href="index.html" class="wordmark" aria-label="打开 rui 标准版">rui</a>
+    <div><h1>双端联动演示</h1><div class="status" id="status"><i></i>本机模拟数据</div></div>
+  </div>
+  <div class="flip" role="group" aria-label="切换视图">
+    <button data-switch="admin" aria-pressed="true">管理端</button>
+    <button data-switch="user" aria-pressed="false">用户端</button>
+  </div>
+  <div class="stage">
+    <label class="scenario"><select aria-label="演示场景" id="scenario">
+      <option value="home">自由体验</option>
+      <option value="booking">预约到店</option>
+      <option value="review">不适复核</option>
+      <option value="content">科普上下架</option>
+      <option value="campaign">打卡领取</option>
+    </select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg></label>
+    <div id="hint" role="status">在任一端操作，另一端会同步显示。</div>
+  </div>
+  <a class="button" href="index.html" id="exit" title="打开标准版" aria-label="打开标准版">
+    <span>标准版</span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8m-3-3 3 3-3 3"/></svg>
+  </a>
+</header>
+<div id="warning" role="alert" hidden>此浏览器限制了两端共享存储。请在同一窗口切换身份，或使用本机预览地址。<a href="index.html">打开标准版</a></div>
+<main data-visible="admin">
+  <section class="pane office" aria-label="管理端窗口">
+    <iframe id="admin-window" name="rui-demo-admin" title="rui 管理端" src="index.html#admin/home"></iframe>
+  </section>
+  <section class="pane client" aria-label="用户端窗口">
+    <iframe id="user-window" name="rui-demo-user" title="rui 用户端" src="index.html#user/today"></iframe>
+  </section>
+</main>
+<script>
+"use strict";
+const main=document.querySelector("main");
+const admin=document.querySelector("#admin-window"),user=document.querySelector("#user-window");
+const hints={home:"在任一端操作，另一端会同步显示。",booking:"用户端提交意向，管理端确认到店时间。",review:"模拟上报不适，再由专业负责人签署。",content:"管理端调整上架状态，用户端查看列表。",campaign:"用许念的演示资格体验领取和预约。"};
+function target(side){return side==="user"?user:admin;}
+function show(side,flash=false){
+  main.dataset.visible=side;
+  document.querySelectorAll(".flip button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.switch===side)));
+  document.querySelector("#exit").href="index.html#"+(side==="user"?"user/today":"admin/home");
+  if(matchMedia("(max-width:1039px)").matches)post(side==="user"?"admin":"user",{kind:"sleep"});
+  if(!flash)return;
+  const pane=target(side).parentElement;
+  pane.classList.remove("attention");void pane.offsetWidth;pane.classList.add("attention");
+}
+function post(side,data){target(side).contentWindow.postMessage({channel:"rui-pair",...data},"*");}
+document.querySelector("#scenario").addEventListener("change",e=>{
+  const value=e.target.value;
+  if(!Object.hasOwn(hints,value))return;
+  document.querySelector("#hint").textContent=hints[value];
+  post("admin",{kind:"scene",value});post("user",{kind:"scene",value});
+  show(["booking","review","campaign"].includes(value)?"user":"admin");
+});
+document.querySelectorAll(".flip button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.switch)));
+window.addEventListener("message",event=>{
+  const msg=event.data;
+  if(msg?.channel!=="rui-pair")return;
+  const from=event.source===admin.contentWindow?"admin":event.source===user.contentWindow?"user":"";
+  if(!from)return;
+  if(msg.kind==="storage"){document.querySelector("#warning").hidden=false;return;}
+  if(!["cross-admin","cross-review","cross-user","as-patient","new-visit"].includes(msg.kind))return;
+  const to=from==="admin"?"user":"admin";
+  show(to,true);post(to,{kind:msg.kind,value:msg.value});
+});
+</script>
+</body>
+</html>

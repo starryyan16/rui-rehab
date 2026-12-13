@@ -1,5 +1,5 @@
 "use strict";
-const sessionKey="rui-pair-context-v1";
+const sessionKey="rui-pair-context-v1"+(paired?"-"+paired:"");
 function restoreContext(){
   try{
     const pref=JSON.parse(sessionStorage.getItem(sessionKey)||"{}");
@@ -17,6 +17,7 @@ function render(fresh=false){
   ui.tab=key;
   document.title=(key==="module"?moduleById(ui.legacy).name:label)+" · rui "+(ui.patient?"用户端":"管理端");
   $("shell").className=(ui.patient?"patient ":"staff ")+(ui.compact?"compact":"");
+  $("shell").classList.toggle("paired",!!paired);
   $("rail").innerHTML=rail();
   $("toolbar").innerHTML=toolbar();
   $("dock").innerHTML=dock();
@@ -35,7 +36,7 @@ function route(){
 }
 function navigate(tab,patient=ui.patient,{keep=false,write=true}={}){
   if($("sheet").open)hideSheet();
-  ui.patient=patient;
+  ui.patient=paired?isClientPane:patient;
   ui.tab=sections().some(([key])=>key===tab)?tab:startTab();
   if(ui.tab==="module"&&!moduleById(ui.legacy))ui.tab="apps";
   if(!keep){
@@ -98,6 +99,7 @@ function walk(item){
 }
 function handle(cmd){
   const cut=cmd.indexOf(":"),code=cut<0?cmd:cmd.slice(0,cut),arg=cut<0?"":cmd.slice(cut+1);
+  if(paired&&["cross-admin","cross-user","cross-review","as-patient"].includes(code))return relay(code,arg);
   switch(code){
     case "close":return hideSheet();
     case "nav":return navigate(arg);

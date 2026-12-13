@@ -73,7 +73,7 @@ window.addEventListener("message",event=>{
   if(ui.patient||ui.role!=="admin"||ui.tab!=="module"||!$("module-frame")||event.source!==$("module-frame").contentWindow)return;
   const msg=event.data;
   if(msg?.type==="rui-route"&&moduleById(msg.id))openModule(msg.id);
-  if(msg?.type==="rui-book"){navigate("visits",true);bookSheet();}
+  if(msg?.type==="rui-book"){if(paired)return relay("new-visit");navigate("visits",true);bookSheet();}
   if(msg?.type==="rui-person"&&R.profile(data,msg.id))userDetail(msg.id);
   if(msg?.type==="rui-visit"&&R.booking(data,msg.id))showBooking(msg.id);
 });

@@ -3,10 +3,14 @@ RUI_TEST_URL can be a file URL or a loopback static site (with trailing slash).
 """
 import sys,os,traceback
 from pathlib import Path
+from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT / "review"
-BASE=os.environ.get("RUI_TEST_URL","http://127.0.0.1:8767/rui/")
+BASE=os.environ.get("RUI_TEST_URL","http://127.0.0.1:8768/rui/")
+if "--file" in sys.argv:
+    sys.argv.remove("--file")
+    BASE=(ROOT/"site"/"index.html").as_uri()
 assert BASE.startswith(("http://127.0.0.1:", "file:///"))
 OUT.mkdir(exist_ok=True)
 def snapshot(page):
@@ -362,7 +366,57 @@ def memory_only(ctx,p):
     assert p.locator(".stats strong").nth(2).inner_text()=="5"
     p.reload(wait_until="load")
     assert p.locator(".stats strong").nth(2).inner_text()=="4"
-flows=[memory_only,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,library_flow,campaign_flow,two_tabs,mobile_flow,resilience]
+def pair_flow(ctx,p):
+    click(p,"about")
+    p.locator(".pair-link").click()
+    p.wait_for_url(urljoin(BASE,"pair.html"))
+    p.wait_for_load_state("load")
+    staff=p.frame(name="rui-demo-admin");client=p.frame(name="rui-demo-user")
+    expect(staff.locator("#page")).to_have_attribute("data-page","home")
+    expect(client.locator("#page")).to_have_attribute("data-page","today")
+    assert not p.locator("#warning").is_visible()
+    for width,height in [(1680,990),(1440,944),(1280,820),(1110,814),(390,844)]:
+        p.set_viewport_size({"width":width,"height":height})
+        if width<1040:
+            p.locator("[data-switch=user]").click()
+            assert not p.locator("#admin-window").is_visible()
+        p.wait_for_timeout(130)
+        snap(p,"pair-"+str(width))
+    p.set_viewport_size({"width":1440,"height":940})
+    p.locator("#scenario").select_option("booking")
+    expect(client.locator("#sheet-title")).to_have_text("预约到店")
+    click(client,"pick-time:14:00");field(client,"contact").check();save(client)
+    id=snapshot(client)["bookings"][-1]["id"]
+    expect(staff.locator('[data-act="booking:'+id+'"]')).to_be_visible()
+    click(client,"cross-admin:"+id)
+    expect(staff.locator("#sheet-title")).to_have_text("预约详情")
+    click(staff,"confirm:"+id);save(staff)
+    expect(client.locator("#sheet .chip")).to_have_text("已确认")
+    assert visit(client,id)["status"]=="已确认"
+    snap(p,"pair-confirmed")
+    p.locator("#scenario").select_option("review")
+    expect(client.locator("#sheet-title")).to_have_text("上报身体不适")
+    save(client)
+    expect(staff.locator('[data-act="review:u-a"]')).to_be_visible()
+    click(client,"cross-review:u-a")
+    expect(staff.locator("#sheet-title")).to_have_text("不适复核")
+    approve(staff)
+    expect(client.locator('[data-act="course:breath"]').first).to_be_visible()
+    assert not person(client)["pause"]
+    p.locator("#scenario").select_option("content")
+    expect(client.locator(".content-item")).to_have_count(6)
+    click(staff,"publish:assessment-article");save(staff)
+    expect(client.locator(".content-item")).to_have_count(5)
+    p.locator("#scenario").select_option("campaign")
+    expect(client.locator('[data-act="hold"]')).to_be_visible()
+    click(client,"hold")
+    expect(staff.locator('[data-act="user:u-d"]')).to_be_visible()
+    p.locator("#scenario").select_option("home")
+    expect(staff.locator("#page")).to_have_attribute("data-page","home")
+    expect(client.locator("#page")).to_have_attribute("data-page","today")
+    p.locator("#exit").click()
+    expect(p.locator("#page")).to_have_attribute("data-page","home")
+flows=[pair_flow,memory_only,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,library_flow,campaign_flow,two_tabs,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]

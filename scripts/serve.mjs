@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {resolve,join,extname,sep} from "node:path";
 import {mediaNames,root} from "./build.mjs";
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".mp3":"audio/mpeg",".mp4":"video/mp4",".jpg":"image/jpeg"};
-const allowed=new Set(["index.html","rui.css","rui.js",...mediaNames.map(n=>"media/"+n)]);
+const allowed=new Set(["index.html","pair.html","rui.css","rui.js",...mediaNames.map(n=>"media/"+n)]);
 export function fileFor(url){
   let path;
   try{path=decodeURIComponent(url.split("?",1)[0]);}catch{return null;}
@@ -54,7 +54,7 @@ export function createPreview(site=join(root,"site")){
   });
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const port=Number(process.argv[2]||8767);
+  const port=Number(process.argv[2]||8768);
   if(!Number.isInteger(port)||port<1||port>65535)throw Error("无效端口");
   const server=createPreview();
   server.listen(port,"127.0.0.1",()=>console.log("rui 本机预览 http://127.0.0.1:"+port+"/"));

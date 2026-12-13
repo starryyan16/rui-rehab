@@ -28,7 +28,9 @@ const sections=()=>ui.patient?userSections:adminSections.filter(([key])=>{
 const activeEntry=()=>sections().find(it=>it[0]===ui.tab)||sections()[0];
 const selectedProfile=()=>ui.patient?me():staffMembers[ui.role];
 function navButton(key,label,glyph,extra="",cmd=""){
-  const current=ui.tab===key||key==="apps"&&ui.tab==="module";
+  const current=ui.tab===key||key==="apps"&&ui.tab==="module"||
+    key==="more"&&!["home","appointments","users","reviews"].includes(ui.tab)||
+    key==="mine"&&cmd==="nav:mine"&&ui.tab==="records";
   return `<button type="button" class="nav-item" ${action(cmd||"nav:"+key)} title="${h(label)}" aria-label="${h(label)}" ${current?'aria-current="page"':""}>${icon(glyph,21)}<span>${h(label)}</span>${extra?`<small>${h(extra)}</small>`:""}</button>`;
 }
 function rail(){
@@ -52,7 +54,7 @@ function rail(){
 function dock(){
   const ids=ui.patient?["today","plan","visits","library","mine"]:["home","appointments","users","reviews"];
   const short={appointments:"预约",users:"用户",reviews:"训练"};
-  const items=sections().filter(([k])=>ids.includes(k)).map(([k,l,g])=>navButton(k,short[k]||l,g));
+  const items=sections().filter(([k])=>ids.includes(k)).map(([k,l,g])=>navButton(k,short[k]||l,g,"","nav:"+k));
   if(!ui.patient)items.push(navButton("more","更多","more","","more"));
   return items.join("");
 }
@@ -74,10 +76,10 @@ function toolbar(){
   const quick=["home","today"].includes(ui.tab)?btn(primary,"new-book","primary plus-book","plus"):"";
   return `<div class="toolbar-name"><button type="button" class="mobile-brand" aria-label="rui 演示说明" ${action("about")}>rui<small>演示</small></button><h1>${h(title)}</h1>
     <button type="button" ${action("about")} class="demo-badge" title="演示说明">演示</button></div>
-    <div class="mode" role="group" aria-label="选择演示端">
+    ${paired?`<div class="mode-label">${icon(isClientPane?"phone":"laptop",18)}${isClientPane?"用户端":"管理端"}</div>`:`<div class="mode" role="group" aria-label="选择演示端">
       <button type="button" ${action("mode:admin")} aria-pressed="${!ui.patient}">${icon("laptop",18)}管理端</button>
       <button type="button" ${action("mode:user")} aria-pressed="${ui.patient}">${icon("phone",17)}用户端</button>
-    </div>
+    </div>`}
     <div class="tools">
     ${ib("搜索","search","search",21,"search-trigger")}
     <button type="button" class="ib notification" ${action("notifications")} aria-label="${unread?unread+' 条未读通知':'通知'}" title="通知">${icon("bell",21)}${unread?'<span class="unread"></span>':""}</button>
@@ -100,8 +102,8 @@ function account(){
   const patients=data.users.filter((p,i)=>i<4||p.id===ui.uid||p.id.startsWith("demo-"));
   sheet("切换演示身份",`<div class="stack tight">
     ${hint("全部身份均为虚构，切换后可体验同一份演示数据。")}
-    <div><h3>管理端</h3>${loops.map(([role,desc])=>entry(role,staffMembers[role],R.roleNames[role],desc)).join("")}</div>
-    <div><h3>用户端</h3>${patients.map(p=>entry(p.id,p,"",R.gate(p)+(p.id==="u-d"?" · 活动"+R.phase(data,p,today):""))).join("")}</div>
+    ${!paired||!isClientPane?`<div><h3>管理端</h3>${loops.map(([role,desc])=>entry(role,staffMembers[role],R.roleNames[role],desc)).join("")}</div>`:""}
+    ${!paired||isClientPane?`<div><h3>用户端</h3>${patients.map(p=>entry(p.id,p,"",R.gate(p)+(p.id==="u-d"?" · 活动"+R.phase(data,p,today):""))).join("")}</div>`:""}
     ${btn("关于 rui","about","soft wide","info")}</div>`);
 }
 function about(){
@@ -109,11 +111,12 @@ function about(){
     <div class="about-heading"><b>rui</b>${chip("双端演示","blue")}</div>
     <p>从管理端切换到用户端，可以用同一份虚构档案预约、确认到店、播放跟练和查看记录。</p>
     <div>${row("account","切换身份","管理、专业负责人、前台与演示用户","users")}
-    ${row("walkthrough","体验指南","按步骤试用主要流程","book","purple")}
+    ${!paired?row("walkthrough","体验指南","按步骤试用主要流程","book","purple"):""}
+    ${!paired&&!STANDALONE?`<a class="row pair-link" href="pair.html">${boxIcon("side","mint")}<span class="row-text"><strong>并排体验双端</strong><small>适合在电脑上同时查看管理端和用户端</small></span>${icon("right",15)}</a>`:""}
     ${!ui.patient&&ui.role==="admin"?row("nav:log","操作记录","查看本机双端动态","log","grey"):""}</div>
     ${notice("无真实账号、支付或诊疗服务。数据仅存于当前浏览器，清理站点数据后会丢失。请勿填写真实身份或健康资料。","orange","lock")}
     ${hint("专业方案、活动规则与内容发布授权待机构确认。当前 AI 安排使用本地规则，不调用外部服务。")}
-    ${btn("重置演示数据","reset","soft text-danger wide")}</div>`);
+    ${isClientPane?"":btn("重置演示数据","reset","soft text-danger wide")}</div>`);
 }
 function walkthrough(){
   sheet("体验指南",`<div class="stack tight">

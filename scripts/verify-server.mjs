@@ -13,7 +13,7 @@ try{
     const page=await fetch(url+prefix);
     assert.equal(page.status,200);
     assert.match(await page.text(),/id="shell"/);
-    for(const name of ["rui.css","rui.js",...mediaNames.map(n=>"media/"+n)]){
+    for(const name of ["pair.html","rui.css","rui.js",...mediaNames.map(n=>"media/"+n)]){
       const file=await readFile(join(root,"site",name));
       const path=url+prefix+name;
       const head=await fetch(path,{method:"HEAD"});

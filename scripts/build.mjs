@@ -45,13 +45,14 @@ export async function sources(){
   const css=await joinAll(["base","views","sheet","mobile"].map(k=>"src/"+k+".css"));
   const html=await read("src/index.html");
   const logic=await joinAll(["upstream/admin/catalog.js","upstream/admin/appointment-projects.js",
-    ...["imported","model","art","lake","store","core","dashboard","booking","management","library","patient","planning","safety","player","modules","navigation","app"].map(k=>"src/"+k+".js")]);
-  const js='(function(){\n"use strict";\nconst MEDIA={};\nconst ADMIN_SOURCE='+JSON.stringify(await legacy())+';\n'+logic+'\n})();\n';
+    ...["imported","model","art","lake","store","core","dashboard","booking","management","library","patient","planning","safety","player","modules","paired","navigation","app"].map(k=>"src/"+k+".js")]);
+  const js='(function(){\n"use strict";\nconst MEDIA={};\nconst STANDALONE=false;\nconst ADMIN_SOURCE='+JSON.stringify(await legacy())+';\n'+logic+'\n})();\n';
   new Script(js,{filename:"rui.js"});
-  return {html,css,js};
+  const pair=await read("src/pair.html");
+  return {html,css,js,pair};
 }
 export async function build(){
-  const {html,css,js}=await sources();
+  const {html,css,js,pair}=await sources();
   const site=join(root,"site");
   await mkdir(join(site,"media"),{recursive:true});
   for(const name of mediaNames){
@@ -59,10 +60,10 @@ export async function build(){
     if((await stat(file)).size<1024)throw Error("Missing full media "+name);
     await copyFile(file,join(site,"media",name));
   }
-  for(const [name,body] of Object.entries({"index.html":html,"rui.css":css,"rui.js":js})){
+  for(const [name,body] of Object.entries({"index.html":html,"pair.html":pair,"rui.css":css,"rui.js":js})){
     await writeFile(join(site,name),body);
   }
-  console.log("Built site/index.html, rui.js, rui.css and "+mediaNames.length+" media files");
+  console.log("Built site/index.html, pair.html, rui.js, rui.css and "+mediaNames.length+" media files");
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await build();
 

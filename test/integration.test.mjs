@@ -6,7 +6,7 @@ import vm from "node:vm";
 import {sources,replaceOne,root,legacy,mediaNames} from "../scripts/build.mjs";
 
 const read=f=>readFile(join(root,f),"utf8");
-const {html,css,js}=await sources();
+const {html,css,js,pair}=await sources();
 const modules=await legacy();
 const modelSources=await Promise.all(["upstream/admin/appointment-projects.js","src/imported.js","src/model.js"].map(read));
 const model=vm.runInNewContext(modelSources.join("\n")+";\nRUI",{window:{}});
@@ -17,6 +17,10 @@ test("构建可重现，任何上游替换数量不对都停止",async()=>{
   assert.throws(()=>replaceOne("aab","c","x"),/match count/);
   assert.equal(replaceOne("aaabb","aab","zz"),"azzb");
   assert.equal(html,await read("site/index.html"));
+  assert.equal(pair,await read("site/pair.html"));
+  assert.equal(pair.match(/<iframe /g).length,2);
+  assert.match(pair,/index.html#user\/today/);
+  assert.match(pair,/index.html#admin\/home/);
   assert.equal(css,await read("site/rui.css"));
   assert.equal(js,await read("site/rui.js"));
   assert.doesNotThrow(()=>new vm.Script(js));
@@ -24,7 +28,7 @@ test("构建可重现，任何上游替换数量不对都停止",async()=>{
 test("站点只使用相对路径和本地文件，可挂在任意子目录",async()=>{
   assert.match(html,/lang="zh-CN"/);
   assert.match(html,/viewport-fit=cover/);
-  assert.doesNotMatch(html+css+js,/\/Users\/|file:\/\/|https?:\/\/(?!www.w3.org\/2000\/svg)/);
+  assert.doesNotMatch(html+pair+css+js,/\/Users\/|file:\/\/|https?:\/\/(?!www.w3.org\/2000\/svg)/);
   assert.doesNotMatch(html+css+js,/\bfetch\s*\(|new WebSocket\s*\(|sendBeacon\(|XMLHttpRequest/);
   for(const name of mediaNames){
     const size=(await stat(join(root,"site/media",name))).size;
