@@ -250,6 +250,13 @@ def library_flow(ctx,p):
         p.wait_for_function("document.querySelector('#clip').currentTime>4.12")
         v.evaluate("v=>v.pause()")
         v.screenshot(path=OUT/("clip-"+str(i)+".png"))
+        if item=="assessment-video":
+            assert abs(dur-19)<.1
+            assert v.evaluate("v=>v.videoWidth")>=1200
+            for moment in [1,5,10,15]:
+                v.evaluate("async(v,t)=>{v.controls=false;await new Promise(ok=>{v.addEventListener('seeked',ok,{once:true});v.currentTime=t})}",moment)
+                p.wait_for_timeout(110)
+                v.screenshot(path=OUT/("arrival-"+str(moment)+".png"))
         click(p,"close")
         assert person(p)["viewed"][item]>=4
     click(p,"story:"+ids[0]);p.wait_for_function("document.querySelector('#clip').currentTime>=4")

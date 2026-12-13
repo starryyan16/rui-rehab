@@ -1,5 +1,5 @@
 // Optional, explicit local refresh. Build and tests use the checked snapshot.
-import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, copyFile, mkdir, access } from "node:fs/promises";
 import { join } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -35,6 +35,8 @@ for(const video of videos) {
   await copyFile(join(directory,video.cover),join(out,video.cover));
 }
 for(const [id, file] of [["assessment-mp4","assessment.mp4"],["video-poster","assessment.jpg"]]){
+  // Keep the corrected film and poster from the source bundle when refreshing inputs.
+  if (await access(join(out,file)).then(()=>true,()=>false)) continue;
   const data = prototype.split('<script id="'+id+'" type="text/plain">')[1].split("</script>")[0];
   await writeFile(join(out, file),Buffer.from(data,"base64"));
 }
