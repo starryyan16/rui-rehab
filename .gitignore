@@ -12,3 +12,15 @@ delivery/
 
 output/pdf/
 tmp/pdfs/
+
+# Local instance and credentials
+runtime/
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.key
+*.pem
+*.tar.gz
