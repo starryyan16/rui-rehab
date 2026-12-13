@@ -1,4 +1,35 @@
-# rui 网页演示 · 开发交接与任务日志
+# rui 工作台 · 开发交接与任务日志
+
+## 2026 年 12 月 14 日 · 机构试用版
+
+[GitHub 私有仓库](https://github.com/starryyan16/rui-rehab) 保留此前 29 次提交及后续开发历史。[部署说明](ops/README.md) 记录了服务目录、初始账号、反向代理、验收和回滚步骤。账号版已在本机以隔离账号完成联调，腾讯云公网地址待核验。
+
+| 模块 | 已实现 | 边界 |
+| --- | --- | --- |
+| `live/accounts.mjs` | 服务端五角色、scrypt、首次改密、限速、会话撤销、操作记录 | 单机构、管理员分配账号。尚未接入 MFA 和执业资质核验 |
+| `live/care.mjs` | 授权、问卷、分配、签署快照、技术处理、不适暂停与复核、预约和跟练记录 | 仅供虚构资料试用。两门课、每周二休息和五道问题待机构审定 |
+| `live/ai/` | 四分类本地中文偏好模型及可复现的训练和验证数据 | 合成偏好样例训练。只排序可用时段，低置信度保留原顺序，无云端大语言模型 |
+| `live/public/` | 登录、管理、预约、专业签署和手机端用户工作区 | 预约跨设备刷新同步，播放期间轮询审核状态 |
+| `live/server.mjs` | 仅监听本机，支持 HTTPS 反向代理与范围请求 | `/rui/` 为账号版，`/rui-demo/pair.html` 为旧版演示。演示媒体不保密 |
+
+### 复测与交付
+
+```sh
+node scripts/build.mjs
+node --test test/*.test.mjs
+python3 test/live-browser.py
+node scripts/offline.mjs
+python3 scripts/package.py
+python3 test/release.py
+```
+
+`test/live-browser.py` 需要 Chrome 和 Python Playwright，临时数据库与随机密码仅供测试。`test/live-service.test.mjs` 另测签署时版本变化、先上报再建档、撤回、权限、跨角色预约冲突、训练时长及心跳。`rui-cloud.zip` 包含运行所需的程序、页面、模型、素材及部署模板。`rui-source.zip` 包含源码、测试和媒体。切勿提交运行中的数据库与首次登录文件。
+
+下一步先核验腾讯云目标实例、域名与 HTTPS，部署后以两个真实浏览器会话验收。请由合作机构审核专业内容和人员资质，再确定授权保留策略、正式训练记录口径及多治疗师排班规则。
+
+---
+
+## 历史静态演示交付记录
 
 2026 年 12 月 13 日，交付本地静态网页、离线单文件、横竖两版导览短片、五页演示图册和可独立构建的源码包。使用流程和上传步骤见 [README](README.md)。没有向任何服务器、代码托管站或 Claude 云端发布。
 

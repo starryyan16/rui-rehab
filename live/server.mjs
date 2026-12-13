@@ -89,7 +89,10 @@ export async function openService({file,admin='owner',password,origin='',clock})
       if(path==='/'||path==='/rui'||path==='/rui-demo'||path==='/rui-demo/'){
         res.writeHead(302,{Location:path.startsWith('/rui-demo')?'/rui-demo/pair.html':'/rui/'});return res.end();
       }
-      if(isDemo&&readOnly&&demo.has(path.slice(10)))return sendFile(req,res,join(root,'site',path.slice(10)));
+      if(isDemo&&readOnly&&demo.has(path.slice(10))){
+        const name=path.slice(10);
+        return sendFile(req,res,join(root,name.startsWith("media/")?"":"site",name));
+      }
       if(path==='/rui/lake.svg'&&readOnly){res.setHeader('Content-Type','image/svg+xml');return res.end(lake)}
       if(readOnly&&['/rui/','/rui/index.html','/rui/app.js','/rui/style.css'].includes(path))
         return sendFile(req,res,join(root,'live/public',path.slice(5)||'index.html'));

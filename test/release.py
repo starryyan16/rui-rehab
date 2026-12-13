@@ -59,6 +59,10 @@ def main():
         assert not (OUT / BOOK.name).exists()
     assert checks == [checksum(OUT / n) + "  " + n for n in names]
     assert set(packages["rui-site.zip"][1]) == set(SITES) | set(media())
+    cloud = set(packages["rui-cloud.zip"][1])
+    assert {"live/server.mjs", "live/ai/weights.json", "site/pair.html", "live/public/app.js"} <= cloud
+    assert all(not p.startswith(("runtime/", "test/", "review/", ".git", "delivery/")) for p in cloud)
+    assert not any(p.endswith((".sqlite", ".db", ".pem", ".key", ".env", ".txt")) for p in cloud)
     if (ROOT / ".git").exists():
         tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\x00")
         included = set(packages["rui-source.zip"][1]) - set(media())
@@ -66,8 +70,26 @@ def main():
     (ROOT / "review").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="rebuild-", dir=ROOT / "review") as tmp:
         root = Path(tmp).resolve()
+        cloud_root = root / "cloud-preview"
         for name, (base, paths) in packages.items():
-            inspect_zip(name, base, paths, root if name == "rui-source.zip" else None)
+            target = {"rui-source.zip": root, "rui-cloud.zip": cloud_root}.get(name)
+            inspect_zip(name, base, paths, target)
+        run(cloud_root, "node", "--input-type=module", "-e", """
+          import {openService} from './live/server.mjs';
+          import {randomUUID} from 'node:crypto';
+          import {once} from 'node:events';
+          import assert from 'node:assert/strict';
+          const app=await openService({file:':memory:',password:randomUUID()});
+          app.listen(0,'127.0.0.1');await once(app,'listening');
+          const base='http://127.0.0.1:'+app.address().port;
+          try{
+            for(const path of ['rui/','rui/api/state','rui/lake.svg','rui-demo/pair.html','rui-demo/media/breath-guided-3.mp3']){
+              const r=await fetch(base+'/'+path);
+              assert.equal(r.status,200);await r.arrayBuffer();
+            }
+          }finally{app.close();app.closeAllConnections()}
+          console.log('Verified production archive independently.');
+        """)
         run(root, "node", "scripts/build.mjs")
         run(root, "node", "--test", *sorted(p.relative_to(root).as_posix() for p in (root / "test").glob("*.test.mjs")))
         run(root, "node", "scripts/offline.mjs")
@@ -78,7 +100,7 @@ def main():
         run(root, sys.executable, "scripts/package.py")
         for name in packages:
             assert checksum(root / "delivery" / name) == checksum(OUT / name)
-    print("PASS: all checksums, clean source rebuild, tests, offline file and both reproducible ZIPs")
+    print("PASS: all checksums, clean source rebuild, tests, offline file and three reproducible ZIPs")
 
 
 if __name__ == "__main__":

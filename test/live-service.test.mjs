@@ -185,3 +185,31 @@ test('匿名访客可看双端演示，无法读取账户档案、私有录音�
   const sample=await fetch(base+'/rui-demo/media/assessment.mp4',{headers:{Range:'bytes=-12'}});
   assert.equal(sample.status,206);assert.equal((await sample.arrayBuffer()).byteLength,12);
 });
+
+test('代理模式只接受配置的 HTTPS 来源，凭据不交给公开演示路径',async t=>{
+  const {request}=await import('node:http');
+  const password=randomUUID();
+  const origin='https://pilot.example.test';
+  const app=await openService({file:':memory:',password,origin});
+  app.listen(0,'127.0.0.1');await once(app,'listening');
+  t.after(()=>{app.close();app.closeAllConnections()});
+  function login(extra){
+    return new Promise((resolve,reject)=>{
+      const r=request({hostname:'127.0.0.1',port:app.address().port,path:'/rui/api/login',method:'POST',
+        headers:{Host:'pilot.example.test','X-Forwarded-Proto':'https','Content-Type':'application/json',
+          Origin:origin,'X-Rui':'1',...extra}},res=>{
+        res.resume();res.on('end',()=>resolve({code:res.statusCode,headers:res.headers}));
+      });
+      r.on('error',reject);
+      r.end(JSON.stringify({username:'owner',password}));
+    });
+  }
+  assert.equal((await login({Host:'another.example.test'})).code,403);
+  assert.equal((await login({'X-Forwarded-Proto':'http'})).code,403);
+  assert.equal((await login({Origin:'https://another.example.test'})).code,403);
+  const result=await login();
+  assert.equal(result.code,200);
+  const cookie=result.headers['set-cookie'][0];
+  assert.match(cookie,/^__Secure-rui_session=/);
+  assert.match(cookie,/Path=\/rui\/; HttpOnly; SameSite=Strict; Max-Age=43200; Secure/);
+});

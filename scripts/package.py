@@ -17,13 +17,19 @@ BOOK = ROOT / "output/pdf/rui-overview.pdf"
 # Add a new module deliberately, then check that the isolated rebuild still works.
 SOURCE = {
     "": ".gitignore AGENTS.md README.md DESIGN.md HANDOFF.md",
+    "docs": "login.png patient.png proposal.png paused.png",
+    "live": "accounts.mjs care.mjs init.mjs server.mjs",
+    "live/ai": "README.md corpus.mjs features.mjs model.mjs train.mjs weights.json",
+    "live/public": "app.js index.html style.css",
+    "ops": "README.md nginx.locations.conf prepare.mjs rui.service",
     "scripts": """arrival-film.swift build.mjs guide.py import-local.mjs offline.mjs
         package.py preview-film.swift serve.mjs verify-offline.mjs verify-server.mjs videos.mjs visit-cashier.mjs""",
     "src": """app.js art.js base.css booking.js core.js dashboard.js display.js followup.js
         imported.js index.html lake.js legacy.css library.js management.js mobile.css model.js
         modules.js navigation.js offline-pair.js pair.html paired.js patient.js planning.js
         player.js safety.js schedule.css schedule.js sheet.css store.js videos.json views.css visit-cashier.js""",
-    "test": """accessibility.py contrast_probe.py contrast.test.mjs film-check.swift flows.py guide.py integration.test.mjs
+    "test": """accounts.test.mjs ai.test.mjs live-browser.py live-service.test.mjs live-ui.test.mjs
+        accessibility.py contrast_probe.py contrast.test.mjs film-check.swift flows.py guide.py integration.test.mjs
         inventory.py model.test.mjs playback.py release.py screens.py server.test.mjs
         store.test.mjs tour.py videos.test.mjs webkit.swift""",
     "upstream/admin": """admin.html app.js appointment-projects.js catalog.js modules.js
@@ -48,7 +54,13 @@ def members():
     assets = media()
     sources = tuple((Path(directory) / name).as_posix() for directory, files in SOURCE.items()
                     for name in files.split())
+    # Public files and private service code stay separate. Never copy the runtime directory.
+    service = tuple(path for path in sources if path.startswith(("live/", "ops/")) and
+                    path not in ("live/ai/train.mjs", "live/ai/corpus.mjs"))
+    service += ("src/imported.js", "src/videos.json", "src/lake.js")
+    service += tuple("site/" + path for path in SITES)
     return {"rui-site.zip": (ROOT / "site", SITES + assets),
+            "rui-cloud.zip": (ROOT, service + assets),
             "rui-source.zip": (ROOT, sources + assets)}
 
 
