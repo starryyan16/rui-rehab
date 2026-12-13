@@ -47,6 +47,7 @@ node scripts/serve.mjs 8768
 - `src/model.js` 统一管理北京时间、预约、训练资格和状态变更。`src/store.js` 读取和验证本地数据，记录异常时只读。`src/core.js` 处理存储同步、表单过期和播放中断。
 - `src/pair.html`、`src/paired.js` 负责双端场景与提示。`src/offline-pair.js` 处理本地文件中的双端视图。`src/modules.js` 对接门店模块，`src/visit-cashier.js` 和 `scripts/visit-cashier.mjs` 提供预约开单与独立草稿。`src/base.css` 是新版页面主要颜色和尺寸的定义。详见 [视觉说明](DESIGN.md)。
 - `rui-pair-demo-v1`、`rui-pair-commerce-v1`、`rui-display-settings-v1` 分别存双端、门店、显示偏好。存储受限时可临时单页体验。浏览器数据可被本机修改，演示日志不可用作正式审计记录。
+- 播放期间每隔约 15 秒、暂停或拖动时，尝试保存当前标签页的临时位置。续播时校验身份、日期、课程和批准记录，临时位置不计入完成。主动退出所保留的训练记录仍在本地双端数据里。
 - `signoffs` 保留每次模拟签署的对象、日期、关联反馈、结论、当时状态及可选演示备注。专业负责人通过已授权档案查看，用户在「安全建档」查看自己的审核结果。管理员和前台界面不展示专业备注。此处只是本地视图分隔，任何真实数据都需要服务端保护。
 - `src/videos.json` 是视频目录。新增一项时，使用唯一的 `id` 和不含扩展名的 `file`，在 `media/` 放同名的 MP4 与 JPG，填入标题、分类和时长秒数。经授权后显式设置 `visible`。隐藏视频仍随演示包分发，敏感素材应从清单和交付文件移除。更新清单后重新构建并检查对应测试。
 - `src/imported.js` 保留原问题和两条录音的 372 个时间提示。现有原声为呼吸放松引导版 3 和 5 秒慢肌标准版。另 8 段源文件从本轮可读目录中无法取得，未填入替代音。3 段原科普短片来自本地已有视频，到店评估片按预约原型重制为 19 秒字幕片。
@@ -63,12 +64,13 @@ python3 test/flows.py
 python3 test/flows.py --file
 python3 test/flows.py --offline
 python3 test/inventory.py
-python3 test/playback.py
+python3 test/playback.py --include-video
+python3 test/playback.py --offline --video-only
 npm install --prefix review/qa --no-save axe-core@4.11.4
 python3 test/accessibility.py --all
 ```
 
-`playback.py` 约需 35 分 24 秒，使用原速而非拖到末尾。自动检查不能代替真人辅助功能或临床验收。在 macOS 上可选运行隔离的系统 WebKit 检查及导览片工具。
+两段录音的原速播放约需 35 分 24 秒，四段视频合计约 1 分 42 秒。`--include-video` 依次核验完整视频与录音，`--offline --video-only` 仅检查离线版视频。自动检查不能代替真人辅助功能或临床验收。在 macOS 上可选运行隔离的系统 WebKit 检查及导览片工具。
 
 ```sh
 mkdir -p review

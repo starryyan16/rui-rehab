@@ -107,6 +107,7 @@ function readExternal(){
   }catch{
     locked=true;cleanup=null;stopMedia();hideSheet();render();return;
   }
+  if(!next.revision)discardBookmark();
   const previous=me(),same=R.profile(next,ui.uid),wasOpen=$("sheet").open;
   // Read receipts and video bookmarks do not change the data being edited in the other pane.
   if(next.revision>0&&primaryRecords(next)===primaryRecords(data)){

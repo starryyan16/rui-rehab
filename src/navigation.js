@@ -142,7 +142,7 @@ function resetSheet(){
         if(!memoryOnly){localStorage.setItem(key,next);localStorage.removeItem("rui-pair-commerce-v1");}
         data=seed;raw=next;locked=false;
       }catch{return setError("无法重置，请检查浏览器的站点存储设置。");}
-      hideSheet();ui.role="admin";ui.uid="u-a";ui.dates.agenda=today;ui.recordMonth=today.slice(0,7);
+      discardBookmark();hideSheet();ui.role="admin";ui.uid="u-a";ui.dates.agenda=today;ui.recordMonth=today.slice(0,7);
       navigate("home",false);toast("已恢复初始演示数据");
     }});
 }

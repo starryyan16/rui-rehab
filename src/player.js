@@ -10,9 +10,37 @@ function cueAt(cues,time){
   }
   return lo;
 }
+// A transient bookmark lets the current tab recover from an interrupted mobile page.
+// It never adds a session, a completed course or an effective day to the demo ledger.
+const resumeKey="rui-playback-position-v1";
+function discardBookmark(){
+  try{sessionStorage.removeItem(resumeKey);}catch{}
+}
+function validPosition(id,at){
+  return Number.isFinite(at)&&at>1&&at<R.courses[id].duration-1;
+}
+function resumeStamp(p,id){
+  return [data.seedDate,p.id,today,id,p.approval||1,p.history.length,data.signoffs.find(e=>e.uid===p.id)?.id||""].join("/");
+}
+function bookmarkAudio(force=false){
+  if(!playing||!playing.started||playing.audio.error||playing.audio.ended||memoryOnly||locked)return;
+  const {id,audio,day,stamp}=playing,at=audio.currentTime;
+  if(day!==R.today()||!validPosition(id,at)||!R.allowed(me(),day)||stamp!==resumeStamp(me(),id))return;
+  if(!force&&playing.lastBookmark!==undefined&&Math.abs(at-playing.lastBookmark)<15)return;
+  try{
+    sessionStorage.setItem(resumeKey,JSON.stringify({stamp,at}));
+    playing.lastBookmark=at;
+  }catch{/* An explicit exit can still save a regular session. */}
+}
 function resumePoint(id){
-  const last=me().history.findLast(e=>e.date===today&&e.course===id);
-  return last&&(last.approval||1)===(me().approval||1)&&!last.complete&&last.at>1&&last.at<R.courses[id].duration-1?last.at:0;
+  const p=me();
+  if(!R.allowed(p,today)||!p.daily.includes(id)||locked)return 0;
+  if(!memoryOnly)try{
+    const mark=JSON.parse(sessionStorage.getItem(resumeKey));
+    if(mark?.stamp===resumeStamp(p,id)&&validPosition(id,mark.at))return mark.at;
+  }catch{}
+  const last=p.history.findLast(e=>e.date===today&&e.course===id);
+  return last&&(last.approval||1)===(p.approval||1)&&!last.complete&&validPosition(id,last.at)?last.at:0;
 }
 function checkCourse(id){
   if(locked){toast(invalidData);return false;}
@@ -37,6 +65,7 @@ function courseDetail(id){
 function stopMedia(){
   if(playing){
     const player=playing;playing=null;
+    discardBookmark();
     cancelAnimationFrame(player.raf);
     player.audio.pause();player.audio.removeAttribute("src");player.audio.load();
   }
@@ -86,7 +115,7 @@ function beginAudio(id,restart=false){
     <p class="fine">演示支持快进，跳至结尾也计为完成。正式计时规则待机构确认。</p>
     </div>`,{cls:"playing",lead:ib("录音静音","audio-mute","volume",22),close:()=>finishAudio(false)});
   const audio=$("audio"),scrub=$("scrub");
-  const player={audio,id,started:false,raf:0,idx:-1,day:today,approval:me().approval};
+  const player={audio,id,started:false,raf:0,idx:-1,day:today,approval:me().approval,stamp:resumeStamp(me(),id)};
   const flower=$("sheet").querySelector(".flower"),phaseTime=$("phase-time"),elapsed=$("elapsed");
   const mute=$("sheet").querySelector('[data-act="audio-mute"]');
   const reduce=()=>document.documentElement.classList.contains("fewer-effects");
@@ -144,10 +173,10 @@ function beginAudio(id,restart=false){
   on("waiting",()=>label("正在缓冲"));
   on("pause",()=>{
     cancelAnimationFrame(player.raf);player.raf=0;
-    if(!audio.error){label("已暂停");transport(true);update();}
+    if(!audio.error){bookmarkAudio(true);label("已暂停");transport(true);update();}
   });
-  on("seeked",update);on("timeupdate",()=>{
-    update();if(!audio.paused&&!player.raf&&!reduce())tick();
+  on("seeked",()=>{bookmarkAudio(true);update();});on("timeupdate",()=>{
+    bookmarkAudio();update();if(!audio.paused&&!player.raf&&!reduce())tick();
   });
   on("ended",()=>finishAudio(true));
   on("error",()=>{cancelAnimationFrame(player.raf);player.raf=0;label("录音暂时不可用，请点击播放重试");transport(true,true);});

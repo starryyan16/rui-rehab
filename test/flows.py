@@ -377,6 +377,41 @@ def audio_flow(ctx,p):
     assert p.locator(".patient-hero h2").inner_text()=="今日训练已完成"
     click(p,"nav:records")
     assert len(person(p)["feedback"])==2
+def recover_audio(ctx,p):
+    p.add_init_script("""window.addEventListener("pagehide",e=>{
+        if(sessionStorage.getItem("simulateDropOnce")){
+            sessionStorage.removeItem("simulateDropOnce")
+            e.stopImmediatePropagation()
+        }
+    },true)""")
+    p.reload(wait_until="load")
+    click(p,"mode:user")
+    before=person(p)
+    click(p,"course:breath");click(p,"play:breath")
+    p.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+    p.locator("#audio").evaluate("a=>{a.currentTime=133;a.pause()}")
+    p.wait_for_function("JSON.parse(sessionStorage.getItem('rui-playback-position-v1'))?.at>=133")
+    assert person(p)["effective"]==before["effective"] and person(p)["history"]==before["history"]
+    # Emulate a tab discard without the usual orderly pagehide cleanup.
+    p.evaluate("sessionStorage.setItem('simulateDropOnce','yes')")
+    p.reload(wait_until="load")
+    expect(p.locator(".patient-hero")).to_contain_text("继续跟练")
+    assert person(p)["history"]==before["history"]
+    click(p,"course:breath")
+    expect(p.locator("#sheet")).to_contain_text("02:13")
+    click(p,"close");click(p,"course:slow5")
+    assert not p.locator('[data-act="restart:slow5"]').count()
+    click(p,"close");choose(p,"u-d");click(p,"course:breath")
+    assert not p.locator('[data-act="restart:breath"]').count()
+    click(p,"close");choose(p,"u-a");click(p,"course:breath");click(p,"play:breath")
+    p.wait_for_function("document.querySelector('#audio')?.currentTime>133.05")
+    click(p,"close")
+    assert len(person(p)["history"])==len(before["history"])+1
+    assert not person(p)["history"][-1]["complete"]
+    assert p.evaluate("sessionStorage.getItem('rui-playback-position-v1')") is None
+    click(p,"about");click(p,"reset");save(p)
+    click(p,"mode:user")
+    expect(p.locator(".patient-hero")).to_contain_text("开始跟练")
 def player_failures(ctx,p):
     # Simulate a missing recording, then let the user retry on the same sheet.
     if BASE.startswith("file:///"):return
@@ -791,7 +826,7 @@ def pair_flow(ctx,p):
     expect(client.locator("#page")).to_have_attribute("data-page","today")
     p.locator("#exit").click()
     expect(p.locator("#page")).to_have_attribute("data-page","home")
-flows=[pair_flow,guided_pair,billing_pair,portable_pair,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,signoff_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
+flows=[pair_flow,guided_pair,billing_pair,portable_pair,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,signoff_flow,intake_flow,plan_flow,audio_flow,recover_audio,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]

@@ -307,12 +307,15 @@ function checkDay(){
   const next=R.today();
   if(next!==today){
     if(playing)stopMedia();
-    hideSheet();today=next;ui.dates.agenda=today;ui.dates.schedule=today;ui.recordMonth=today.slice(0,7);
+    discardBookmark();hideSheet();today=next;ui.dates.agenda=today;ui.dates.schedule=today;ui.recordMonth=today.slice(0,7);
     render();toast("已切换至新的一天，日期按北京时间计算。");
   }
 }
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden){if(playing)playing.audio.pause();$("clip")?.pause();}
+  if(document.hidden){
+    if(playing){bookmarkAudio(true);playing.audio.pause();}
+    $("clip")?.pause();
+  }
   else{readExternal();checkDay();}
 });
 window.addEventListener("pageshow",ev=>{if(ev.persisted){readExternal();checkDay();}});

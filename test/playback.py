@@ -1,13 +1,48 @@
 """Optional full-duration playback check. No time changes, seeking or profile access."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import os, time, json
+import os, time, json, sys
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT / "review"
 BASE=os.environ.get("RUI_TEST_URL","http://127.0.0.1:8768/rui/")
+if "--offline" in sys.argv:
+    BASE=(ROOT/"delivery"/"rui-demo.html").as_uri()
+OUT=ROOT / "review" / ("playback-file" if BASE.startswith("file:") else "playback-web")
 assert BASE.startswith(("http://127.0.0.1:", "file:///"))
+def verify_videos(page,trigger,usage):
+    before=usage()
+    clips=json.loads((ROOT/"src/videos.json").read_text())
+    results=[]
+    trigger("nav:library")
+    for entry in clips:
+        if not entry.get("visible"):continue
+        code=entry["id"]
+        trigger("story:"+code)
+        page.wait_for_function("document.getElementById('clip')?.readyState>=1")
+        clip=page.locator("#clip")
+        duration=clip.evaluate("el=>el.duration")
+        assert abs(duration-entry["durationSec"])<1,(code,duration)
+        start=time.monotonic()
+        clip.evaluate("el=>el.play()")
+        page.wait_for_function("document.getElementById('clip')?.ended",timeout=int((duration+15)*1000))
+        elapsed=time.monotonic()-start
+        status=clip.evaluate("el=>[el.playbackRate,el.videoWidth,el.videoHeight,el.error?.message||'']")
+        assert status[0]==1 and status[1]>0 and status[2]>0 and not status[3],status
+        assert abs(elapsed-duration)<7,(code,duration,elapsed)
+        assert "已看完" in page.locator("#clip-state").inner_text()
+        trigger("close")
+        assert usage()==before
+        results.append(dict(clip=code,duration=duration,elapsed=round(elapsed,2),dimensions=status[1:3]))
+        print("PASS video",code,duration,"seconds",status[1:3])
+        (OUT/"videos.json").write_text(json.dumps(results,ensure_ascii=False,indent=1))
+    page.reload(wait_until="load")
+    marks=page.evaluate('JSON.parse(localStorage.getItem("rui-pair-demo-v1")).users[0].viewed')
+    assert all(abs(marks[v["id"]]-v["durationSec"])<.05 for v in clips if v.get("visible"))
+    assert usage()==before
+    trigger("nav:today")
+    print("PASS: all published videos finished normally without changing effective days.")
+
 def run():
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(exist_ok=True,parents=True)
     records=[]
     errors=[]
     with sync_playwright() as pw:
@@ -22,6 +57,12 @@ def run():
             p.locator('[data-act="'+cmd+'"]:visible').first.click()
         usage=lambda:p.evaluate('JSON.parse(localStorage.getItem("rui-pair-demo-v1")).users[0].effective.length')
         initial=usage()
+        if "--include-video" in sys.argv or "--video-only" in sys.argv:
+            verify_videos(p,trigger,usage)
+            assert not errors, errors
+        if "--video-only" in sys.argv:
+            browser.close()
+            return
         for idx,(course,label) in enumerate([("breath","呼吸放松"),("slow5","5 秒慢肌训练")]):
             start=time.monotonic()
             trigger("course:"+course)
@@ -59,6 +100,7 @@ def run():
             records.append({"course":course,"duration":duration,"elapsed":round(wall,2),"samples":checkpoints})
             print("自然结束并记录反馈",course,wall)
         p.reload(wait_until="networkidle")
+        assert not p.evaluate("sessionStorage.getItem('rui-playback-position-v1')")
         assert usage()==initial+1
         assert p.locator(".patient-hero").get_by_text("今日训练已完成",exact=True).count()==1
         assert len(p.evaluate('JSON.parse(localStorage.getItem("rui-pair-demo-v1")).users[0].feedback'))==2
