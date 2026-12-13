@@ -1,0 +1,47 @@
+/* Isolated store screens, sharing the rui navigation frame and surface styles. */
+:root{background:#f6f7fb;color:#171a22;font-size:14px;-webkit-font-smoothing:antialiased;--line:#e4e8ef;--muted:#5f6879;--accent:#155be3;--accent-tint:#eaf1ff;--accent-dark:#134bb3}
+html,body,.app,.app.collapsed,.body{height:100%;min-height:0;min-width:0;margin:0;display:block}
+.rail,.sidebar,.toolbar,.tabs,.module-heading{display:none!important}
+main{padding:0 1px 16px;height:100%;width:100%;overflow:auto;scrollbar-width:thin}
+.module-page{width:100%;min-width:0;max-width:none;gap:16px}
+.module-filters,.module-data,.module-report,.module-settings,.module-tabs,.module-schedule,.module-overview-links{border-color:var(--line);border-radius:17px;box-shadow:0 2px 9px #1a294505}
+.module-data,.module-report,.module-settings,.module-filters{background:white}
+.module-schedule,.module-overview-links{box-shadow:none}
+.module-filters,.module-settings{padding:18px}
+.module-filter-actions{gap:10px}
+.module-data-heading{padding:16px 18px}
+.module-field{color:#364057;font-weight:550;gap:7px}
+.module-field .control:not(textarea){height:41px}
+.control,input,select,textarea{border-radius:11px;border-color:#d8dde8}
+.control::placeholder{color:#6b7588}
+.btn{min-height:41px;border-radius:11px;border-color:#d9e3f8;color:#1456cd;background:#f0f5ff;font-weight:550;padding-inline:15px}
+.btn.primary{color:white;background:#155be3;border-color:#155be3}
+.btn:not(.primary):hover{background:#e5edfc}
+.btn.primary:hover{background:#124dbd}
+th,td{color:#283349;padding:13px 14px;border-color:#edf0f5}
+th,.module-data .wrap th:last-child{color:#4c5870;background:#f8f9fc}
+tbody tr:hover>td{background:#f5f8ff}
+.wrap{scrollbar-color:#c1cbdb #f3f5f9}
+.module-status{border-radius:22px;background:#e9f3ff;color:#1656cf}
+.module-row-actions .btn{border:0;background:transparent;font-size:13px;min-height:36px;padding-inline:9px}
+.module-tabs{border:0;box-shadow:none;overflow:auto;gap:6px;padding:0 0 4px;background:transparent}
+.module-tabs button{border-radius:11px;min-height:41px;font-weight:500;background:#e9edf5;border:0;color:#485671;white-space:nowrap;padding:10px 16px}
+.module-tabs button[aria-selected=true]{background:#155be3;color:white}
+.module-service{border-radius:12px;background:#ecf3ff;color:#304e81}
+dialog{padding:0;border-radius:22px;max-height:90vh}
+dialog::backdrop{background:#131d3438;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#toast{border-radius:13px}
+@media(max-width:690px){
+  .module-filters,.module-settings{padding:15px}
+  .module-data-heading{padding:13px}
+  .module-field .control:not(textarea){height:44px;font-size:16px}
+  .module-form-grid{grid-template-columns:1fr}
+  .btn,.module-row-actions .btn{min-height:44px}
+  .module-tabs{display:flex;flex-wrap:nowrap}
+  .module-tabs button{flex-shrink:0}
+  .module-detail>div{overflow-wrap:anywhere}
+  .module-schedule{flex-wrap:wrap}
+  dialog{max-width:calc(100vw - 12px)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+

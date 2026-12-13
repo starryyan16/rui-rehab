@@ -81,11 +81,11 @@ const RUI = (() => {
       const restDay=(dow(d)+2+(i%3))%7;
       const effective=days(day(d,-30),30).filter((date,j)=>i!==1 && dow(date)!==restDay && (i===0 ? ![19,25].includes(j) : ((j*7+i*13+j*i)%19)>([6,9,4,7,3,5,2][j%7])) );
       if ([4,5,8,9,11,12,14].includes(i)) effective.push(d);
-      const history=effective.slice(-10).flatMap(date=>Object.keys(courses).map(course=>({date,course,complete:true,at:courses[course].duration})));
+      const history=effective.flatMap(date=>Object.keys(courses).map(course=>({date,course,complete:true,at:courses[course].duration})));
       return {id:"u-"+String.fromCharCode(97+i),idx:i,name,phone:"000000000"+String(27+i).padStart(2,"0"),rest:restDay,
         consent:true, approved:i!==1, pause:i===2, requested:i===1, screen:[false,false,false,false,false],
         profile:{period:"暂不填写",delivery:"暂不填写"},daily:["breath","slow5"],effective,history,
-        feedback:[],plans:[],viewed:{},checkins:[-8,-6,-4,-3,-1].map(n=>day(d,n)),claim:null,approvedOn:day(d,-31)};
+        feedback:[],plans:[],viewed:{},checkins:[-8,-6,-4,-3,-1].map(n=>day(d,n)),claim:null,approvedOn:i===1?null:day(d,-31)};
     });
     const appointments=[
       [3,0,"09:00",0,"已到店"],[4,0,"09:30",2,"已到店"],[6,0,"10:00",6,"已到店"],[7,0,"10:30",1,"已到店"],
@@ -197,13 +197,13 @@ const RUI = (() => {
         p.profile={period:field(a.period),delivery:field(a.delivery)};p.consent=true;
         const flagged=answers.some(Boolean);
         p.screen=answers;
-        if(flagged)p.approved=false;
+        if(flagged){p.approved=false;p.approvedOn=null;}
         p.requested=!p.approved;
         message=p.requested?"已提交，等待专业人员评估":"档案已保存";
         note("更新安全档案");break;
       }
       case "withdraw":{
-        own();p.consent=false;p.approved=false;p.requested=false;p.screen=null;
+        own();p.consent=false;p.approved=false;p.approvedOn=null;p.requested=false;p.screen=null;
         message="已撤回演示授权，训练不可用";note("撤回演示授权");break;
       }
       case "report":{
@@ -237,6 +237,7 @@ const RUI = (() => {
       }
       case "plan":{
         own();const item=plan(p,a.slots,Number(a.minutes),d);
+        guard(item.blocks.every(b=>b.courses.reduce((n,id)=>n+courses[id].duration,0)<=item.minutes*60),"时段不足，请调整可用时间。");
         p.plans.push(item);message="已采用安排 v1."+item.version;note("采用时段安排");break;
       }
       case "session":{
@@ -285,5 +286,5 @@ const RUI = (() => {
     guard(!s.bookings.some(b=>b.id!==skip && b.status!=="已取消" && b.therapist===person && b.confirmed===moment),"这位治疗师的时段已占用，请更换时间或治疗师。");
   }
   const usage=(p,d)=>({ done:p.daily.filter(id=>finished(p,d,id)).length,total:p.daily.length });
-  return {projects,courses,slots,slotNames,content,today,day,days,dow,monday,md,weekday,longDate,fmt,clock,times,people,roleNames,profile,booking,when,follow,canChange,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
+  return {projects,courses,slots,slotNames,content,today,day,days,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,profile,booking,when,follow,canChange,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
 })();

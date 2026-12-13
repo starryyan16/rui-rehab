@@ -1,0 +1,241 @@
+"use strict";
+const sessionKey="rui-pair-context-v1";
+function restoreContext(){
+  try{
+    const pref=JSON.parse(sessionStorage.getItem(sessionKey)||"{}");
+    if(Object.hasOwn(staffMembers,pref.role))ui.role=pref.role;
+    if(R.profile(data,pref.uid))ui.uid=pref.uid;
+    ui.compact=pref.compact===true;
+  }catch{/* The website also runs without session storage. */}
+}
+function rememberContext(){
+  try{sessionStorage.setItem(sessionKey,JSON.stringify({role:ui.role,uid:ui.uid,compact:ui.compact}));}catch{}
+}
+function render(fresh=false){
+  if(!me())ui.uid="u-a";
+  const [key,label,,draw]=activeEntry();
+  ui.tab=key;
+  document.title=(key==="module"?moduleById(ui.legacy).name:label)+" · rui "+(ui.patient?"用户端":"管理端");
+  $("shell").className=(ui.patient?"patient ":"staff ")+(ui.compact?"compact":"");
+  $("rail").innerHTML=rail();
+  $("toolbar").innerHTML=toolbar();
+  $("dock").innerHTML=dock();
+  $("storage-warning").hidden=!locked;
+  $("storage-warning").textContent=locked?storageProblem:"";
+  const page=$("page"),top=page.scrollTop;
+  page.dataset.page=ui.tab;
+  page.innerHTML=`<div class="page-in">${draw()}</div>`;
+  if(key==="module")mountModule();
+  if(fresh){page.scrollTop=0;if(!$("sheet").open)page.focus({preventScroll:true});}
+  else page.scrollTop=top;
+  rememberContext();
+}
+function route(){
+  return "#"+(ui.patient?"user":"admin")+"/"+ui.tab+(ui.tab==="module"?"/"+encodeURIComponent(ui.legacy):"");
+}
+function navigate(tab,patient=ui.patient,{keep=false,write=true}={}){
+  if($("sheet").open)hideSheet();
+  ui.patient=patient;
+  ui.tab=sections().some(([key])=>key===tab)?tab:startTab();
+  if(ui.tab==="module"&&!moduleById(ui.legacy))ui.tab="apps";
+  if(!keep){
+    ui.filters.search="";ui.filters.status="";ui.dates.bookings="";
+    ui.filters.review="";ui.filters.type="";ui.filters.users="";ui.libraryType="全部";
+    ui.recordMonth=today.slice(0,7);
+    if(ui.tab==="home")ui.dates.agenda=today;
+  }
+  const hash=route();
+  if(location.hash!==hash){
+    try{history[write?"pushState":"replaceState"](null,"",hash);}
+    catch{location.hash=hash;}
+  }
+  render(true);
+}
+function restoreRoute(){
+  let [where,tab,id]=location.hash.slice(1).split("/");
+  if(tab==="module"){
+    try{ui.legacy=decodeURIComponent(id||"");}catch{ui.legacy="";}
+    if(landingRoutes[ui.legacy])tab=landingRoutes[ui.legacy];
+  }
+  navigate(tab,where==="user",{write:false});
+}
+function chooseIdentity(id){
+  if($("sheet").open)hideSheet();
+  if(Object.hasOwn(staffMembers,id)){
+    ui.role=id;navigate("home",false);
+  }else if(R.profile(data,id)){
+    ui.uid=id;navigate("today",true);
+  }
+}
+function bookFilter(arg){
+  ui.filters.search="";ui.filters.status=arg==="pending"?"pending":arg==="arrived"?"已到店":"active";
+  ui.dates.bookings=arg==="pending"?"":arg==="agenda"?ui.dates.agenda:today;
+  navigate("appointments",false,{keep:true});
+}
+function reviewFilter(arg){
+  if(ui.role==="desk"){
+    if(arg!=="tech")return;
+    return sheet("技术反馈",techList().map(r=>row("tech-view:"+r.id,R.profile(data,r.uid).name,r.reason,"headphones")).join("")||empty("没有待处理的技术反馈"));
+  }
+  ui.filters.review=arg==="all"?"":arg;
+  navigate("reviews",false,{keep:true});
+}
+function walk(item){
+  if(item==="booking"||item==="training"){
+    chooseIdentity("u-a");
+    if(item==="booking")return bookSheet();
+    if(R.allowed(me(),today))return courseDetail("breath");
+    return safety();
+  }
+  chooseIdentity("admin");
+  if(item==="post")return navigate("library");
+  if(item==="review"){
+    navigate("reviews");
+    if(R.profile(data,"u-c").pause)reviewDetail("u-c");
+  }
+  if(item==="store")navigate("apps");
+}
+function handle(cmd){
+  const cut=cmd.indexOf(":"),code=cut<0?cmd:cmd.slice(0,cut),arg=cut<0?"":cmd.slice(cut+1);
+  switch(code){
+    case "close":return hideSheet();
+    case "nav":return navigate(arg);
+    case "mode":{
+      const patient=arg==="user";
+      if(patient!==ui.patient)navigate(patient?"today":"home",patient);
+      return;
+    }
+    case "compact":ui.compact=!ui.compact;$("shell").classList.toggle("compact",ui.compact);
+      $("rail").innerHTML=rail();rememberContext();$("rail").querySelector("[data-act=compact]")?.focus();return;
+    case "more":return showMore();
+    case "account":return account();
+    case "identity":case "as-patient":return chooseIdentity(arg);
+    case "about":return about();
+    case "walkthrough":return walkthrough();
+    case "walk":return walk(arg);
+    case "reset":return resetSheet();
+    case "search":return globalSearch();
+    case "notifications":return notifications();
+    case "mark-read":if(act({type:"read",ids:messageList().map(m=>m.id)}))notifications();return;
+    case "tasks":return showTasks();
+    case "module":return openModule(arg);
+    case "refresh-module":return mountModule();
+    case "trend-range":return trendPicker();
+    case "trend-detail":return showTrend();
+    case "trend":ui.trend=Number(arg);hideSheet();return render();
+    case "today":ui.dates.agenda=today;return render();
+    case "date":ui.dates.agenda=arg;return render();
+    case "week":ui.dates.agenda=R.day(ui.dates.agenda,7*Number(arg));return render();
+    case "book-filter":return bookFilter(arg);
+    case "filter":ui.filters.status=arg;return render();
+    case "book-clear":return navigate("appointments");
+    case "new-book":return bookSheet({selectedDay:!ui.patient&&ui.tab==="home"?ui.dates.agenda:""});
+    case "register":return bookSheet({uid:arg});
+    case "project":bookSheet();$("dialog-form").elements.project.value=R.projects[Number(arg)];return;
+    case "pick-time":$("dialog-form").elements.time.value=arg;return markTime(arg);
+    case "booking":return showBooking(arg);
+    case "reschedule":case "confirm":return bookSheet({id:arg,mode:code});
+    case "cancel":return cancelBooking(arg);
+    case "arrive":{
+      const result=act({type:"arrive",id:arg,rev:R.booking(data,arg).rev},{silent:true});
+      if(result)showBooking(arg,result.message);return;
+    }
+    case "cross-admin":navigate("appointments",false);return showBooking(arg);
+    case "cross-user":ui.uid=R.booking(data,arg).uid;navigate("visits",true);return showBooking(arg);
+    case "user":return userDetail(arg);
+    case "add-user":return newUser();
+    case "user-filter":ui.filters.type=arg;return render();
+    case "review-filter":case "review-list":return reviewFilter(arg);
+    case "review":return reviewDetail(arg);
+    case "tech-view":return techDetail(arg);
+    case "switch-pro":ui.role="pro";navigate("reviews",false);return reviewDetail(arg);
+    case "cross-review":if(ui.role==="desk")ui.role="admin";navigate("reviews",false);return reviewDetail(arg);
+    case "library-type":ui.libraryType=arg;return render();
+    case "story":return story(arg);
+    case "publish":return publish(arg);
+    case "from-story":hideSheet();return bookSheet({source:"科普预约",content:arg});
+    case "campaign-edit":return editCampaign();
+    case "hold":case "checkin":return act({type:code});
+    case "redeem":return bookSheet({source:"打卡领取"});
+    case "safety":return safety();
+    case "ai":return aiSheet();
+    case "ai-again":{const [slots,mins]=arg.split("|");return aiSheet(slots.split(","),Number(mins));}
+    case "month":{
+      const d=new Date(ui.recordMonth+"-01T12:00:00Z");
+      d.setUTCMonth(d.getUTCMonth()+Number(arg));
+      ui.recordMonth=d.toISOString().slice(0,7);return render();
+    }
+    case "record-day":return recordDay(arg);
+    case "intake":return intake();
+    case "intake-back":return intake(Number(arg));
+    case "consent":return consent();
+    case "withdraw":return sheet("撤回授权",`<div class="stack tight">${notice("撤回后当前方案将无法继续使用。重新建档和授权后还需等待专业人员批准。","orange","shield") }${btn("保留授权","consent","soft wide")}</div>`,
+      {submit:"确认撤回",danger:true,save:()=>act({type:"withdraw"})});
+    case "discomfort":case "tech":if(playing)hideSheet();return reportSheet(code==="discomfort");
+    case "course":return courseDetail(arg);
+    case "play":case "restart":return beginAudio(arg,code==="restart");
+    case "toggle-play":if(playing)playing.audio.paused?playing.play():playing.audio.pause();return;
+    case "seek":if(playing){
+      const {audio,id}=playing;
+      audio.currentTime=Math.min(audio.duration||R.courses[id].duration,Math.max(0,audio.currentTime+Number(arg)));
+    }return;
+    case "feedback":{const [course,feel]=arg.split("|");return act({type:"feedback",course,feel});}
+  }
+}
+function markTime(value){
+  for(const b of $("sheet").querySelectorAll("[data-act^='pick-time:']"))b.setAttribute("aria-pressed",String(b.dataset.act==="pick-time:"+value));
+}
+document.addEventListener("click",event=>{
+  const control=event.target.closest("[data-act]");
+  if(!control||control.disabled)return;
+  const cmd=control.dataset.act;
+  const keyboard=event.detail===0;
+  handle(cmd);
+  if(keyboard&&!$("sheet").open&&!control.isConnected){
+    [...document.querySelectorAll("[data-act]")].find(el=>el.offsetWidth>0&&el.dataset.act===cmd)?.focus({preventScroll:true});
+  }
+});
+document.addEventListener("input",e=>{
+  const el=e.target;
+  if(el.id==="booking-query"){ui.filters.search=el.value;$("booking-results").innerHTML=bookingResults();}
+  if(el.id==="user-query"){ui.filters.users=el.value;$("user-results").innerHTML=userRows();}
+  if(el.id==="global-query")$("results").innerHTML=results(el.value);
+  if(el.id==="app-query")$("app-directory").innerHTML=appDirectory(el.value);
+  if(el.name==="time")markTime(el.value);
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="booking-date"){ui.dates.bookings=e.target.value;$("booking-results").innerHTML=bookingResults();}
+});
+$("sheet").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(onsubmit)onsubmit(new FormData(e.target));
+  else if($("global-query"))$("results").querySelector("button")?.click();
+});
+$("sheet").addEventListener("cancel",e=>{e.preventDefault();hideSheet();});
+let outside=false;
+$("sheet").addEventListener("pointerdown",e=>{outside=e.target===$("sheet");});
+$("sheet").addEventListener("click",e=>{if(e.target===$("sheet")&&outside)hideSheet();outside=false;});
+window.addEventListener("keydown",e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"&&!$("sheet").open){e.preventDefault();globalSearch();}
+});
+window.addEventListener("storage",e=>{
+  if(e.key===key||e.key===null)readExternal();
+  if(e.key==="rui-pair-commerce-v1"&&ui.tab==="module")toast("门店记录已更新，刷新当前模块查看。");
+});
+window.addEventListener("hashchange",()=>{if(location.hash!==route())restoreRoute();});
+function checkDay(){
+  const next=R.today();
+  if(next!==today){
+    hideSheet();today=next;ui.dates.agenda=today;ui.recordMonth=today.slice(0,7);
+    render();toast("已切换至新的一天，日期按北京时间计算。");
+  }
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){if(playing)playing.audio.pause();$("clip")?.pause();}
+  else{readExternal();checkDay();}
+});
+window.addEventListener("pageshow",ev=>{if(ev.persisted){readExternal();checkDay();}});
+window.addEventListener("pagehide",()=>{if(playing)hideSheet();if($("clip"))hideSheet();});
+setInterval(checkDay,60000);
+restoreContext();restoreRoute();
+
