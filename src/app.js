@@ -87,6 +87,7 @@ function walk(item){
     if(R.allowed(me(),today))return courseDetail("breath");
     return safety();
   }
+  if(item==="campaign"){chooseIdentity("u-d");navigate("visits",true);document.querySelector(".activity")?.scrollIntoView({block:"center"});return;}
   chooseIdentity("admin");
   if(item==="post")return navigate("library");
   if(item==="review"){
@@ -159,6 +160,10 @@ function handle(cmd){
     case "redeem":return bookSheet({source:"打卡领取"});
     case "safety":return safety();
     case "ai":return aiSheet();
+    case "plan-item":return planItem(Number(arg));
+    case "plan-history":return planHistory();
+    case "weekly-review":return weeklyReview();
+    case "review-proposal":return reviewProposal();
     case "ai-again":{const [slots,mins]=arg.split("|");return aiSheet(slots.split(","),Number(mins));}
     case "month":{
       const d=new Date(ui.recordMonth+"-01T12:00:00Z");

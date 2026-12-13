@@ -45,7 +45,7 @@ export async function sources(){
   const css=await joinAll(["base","views","sheet","mobile"].map(k=>"src/"+k+".css"));
   const html=await read("src/index.html");
   const logic=await joinAll(["upstream/admin/catalog.js","upstream/admin/appointment-projects.js",
-    ...["imported","model","art","lake","core","dashboard","booking","management","library","patient","safety","player","modules","navigation","app"].map(k=>"src/"+k+".js")]);
+    ...["imported","model","art","lake","core","dashboard","booking","management","library","patient","planning","safety","player","modules","navigation","app"].map(k=>"src/"+k+".js")]);
   const js='(function(){\n"use strict";\nconst MEDIA={};\nconst ADMIN_SOURCE='+JSON.stringify(await legacy())+';\n'+logic+'\n})();\n';
   new Script(js,{filename:"rui.js"});
   return {html,css,js};

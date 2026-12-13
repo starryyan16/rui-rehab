@@ -41,9 +41,11 @@ const RUI = (() => {
   const follow = b => b.status==="待确认" || b.status==="改期待确认";
   const canChange = (b,d) => !["已到店","已取消"].includes(b.status) && (!b.confirmed || b.confirmed.slice(0,10)>=d);
   const rest = (p,d) => p.rest===dow(d);
-  const gate = p => p.pause ? "暂停待复核" : !p.consent ? "待授权" : p.screen?.some(Boolean) ? "待复核" : !p.approved ? "待评估" : "方案已批准";
+  const screened = p=>Array.isArray(p.screen)&&p.screen.length===IMPORTED.questions.length&&p.screen.every(v=>typeof v==="boolean");
+  const gate = p => p.pause!==false ? "暂停待复核" : p.consent!==true ? "待授权" :
+    screened(p)&&p.screen.some(Boolean) ? "待复核" : !screened(p)||p.approved!==true||!validDate(p.approvedOn) ? "待评估" : "方案已批准";
   const eligible = p => gate(p)==="方案已批准";
-  const allowed = (p,d) => eligible(p) && !rest(p,d);
+  const allowed = (p,d) => eligible(p) && p.approvedOn<=d && !rest(p,d);
   const finished = (p,d,id) => p.history.some(x=>x.date===d && x.course===id && x.complete);
   const completeDay = (p,d) => p.daily.every(c=>finished(p,d,c));
   function streak(p,d) {
@@ -62,7 +64,8 @@ const RUI = (() => {
     return p.checkins.length>=s.config.threshold ? "已达标" : "未达标";
   }
   function plan(p,slotIds,minutes,start) {
-    if(!eligible(p)) throw Error("当前方案不可安排，请先查看评估状态。");
+    if(!eligible(p)||!validDate(start)||p.approvedOn>start) throw Error("当前方案不可安排，请先查看评估状态。");
+    if(!Array.isArray(slotIds)||slotIds.some(k=>!Object.hasOwn(slots,k)))throw Error("请选择已提供的时段。");
     const selected=Object.keys(slots).filter(k=>slotIds.includes(k));
     if(!selected.length || ![15,20,30,45,60].includes(minutes))throw Error("请选择方便的时段和可用时间。");
     const need=p.daily.reduce((n,c)=>n+courses[c].duration,0);
@@ -74,7 +77,40 @@ const RUI = (() => {
       if(last?.slot===slot)last.courses.push(course);
       else blocks.push({slot,time:slots[slot],courses:[course]});
     });
-    return {slots:selected,minutes,need:Math.ceil(need/60),blocks,version:p.plans.length+1,date:start};
+    return {slots:selected,minutes,need:Math.ceil(need/60),blocks,approval:p.approval||1,version:p.plans.length+1,date:start};
+  }
+  const fits=plan=>plan.blocks.every(b=>b.courses.reduce((n,id)=>n+courses[id].duration,0)<=plan.minutes*60);
+  const scheduleAt=(p,d)=> p.plans.findLast(s=>s.date<=d&&s.date>=p.approvedOn&&(s.approval||1)===(p.approval||1));
+  // Compare only the seven completed days. Today is still open, and approved rest days are excluded.
+  function lastWeek(p,d){
+    const all=days(day(d,-7),7);
+    const planned=all.filter(date=>p.approvedOn&&date>=p.approvedOn&&!rest(p,date));
+    const done=planned.filter(date=>p.effective.includes(date));
+    const feedback=p.feedback.filter(f=>planned.includes(f.date));
+    return {all,planned,done,percent:planned.length?Math.round(100*done.length/planned.length):null,
+      effort:feedback.filter(f=>f.feel==="有点吃力").length,feedback:feedback.length};
+  }
+  function suggestion(p,d){
+    const previous=scheduleAt(p,d);
+    if(!previous||!eligible(p)||p.approvedOn>d)return null;
+    const week=lastWeek(p,d);
+    const adjust=week.effort>0||week.percent!==null&&week.percent<75;
+    const alternatives=Object.keys(slots).filter(k=>previous.slots.includes(k));
+    const count=previous.blocks.length;
+    let chosen=previous.slots.slice(),reason=week.percent===null?"还没有完整的应练日，可以先保留当前时段。":"上周安排可继续使用。";
+    if(adjust){
+      if(alternatives.length>count){
+        chosen=alternatives.slice(-count);
+        reason="试试你选过的另一组时段，课程内容与总时长保持不变。";
+      }else reason="当前可用时段已经全部用上，可以重新选择方便的时段。";
+    }
+    return {week,changed:chosen.join(",")!==previous.slots.join(","),slots:chosen,minutes:previous.minutes,reason};
+  }
+  function difference(oldItem,item){
+    if(!oldItem)return "这是首次安排。";
+    const before=oldItem.blocks.map(b=>b.time).join("、"),after=item.blocks.map(b=>b.time).join("、");
+    const result=before===after?"训练时段保持不变。":"训练时段从 "+before+" 调整到 "+after+"。";
+    return result+(oldItem.minutes===item.minutes?"":"每次可用时间由 "+oldItem.minutes+" 分钟改为 "+item.minutes+" 分钟。");
   }
   function seed(d=today()){
     const users=names.map((name,i)=>{
@@ -85,7 +121,7 @@ const RUI = (() => {
       return {id:"u-"+String.fromCharCode(97+i),idx:i,name,phone:"000000000"+String(27+i).padStart(2,"0"),rest:restDay,
         consent:true, approved:i!==1, pause:i===2, requested:i===1, screen:[false,false,false,false,false],
         profile:{period:"暂不填写",delivery:"暂不填写"},daily:["breath","slow5"],effective,history,
-        feedback:[],plans:[],viewed:{},checkins:[-8,-6,-4,-3,-1].map(n=>day(d,n)),claim:null,approvedOn:i===1?null:day(d,-31)};
+        feedback:[],plans:[],viewed:{},checkins:(i===3?[-10,-9,-7,-6,-4,-3,-1]:[-8,-6,-4,-3,-1]).map(n=>day(d,n)),claim:null,approval:i===1?0:1,approvedOn:i===1?null:day(d,-31)};
     });
     const appointments=[
       [3,0,"09:00",0,"已到店"],[4,0,"09:30",2,"已到店"],[6,0,"10:00",6,"已到店"],[7,0,"10:30",1,"已到店"],
@@ -137,7 +173,7 @@ const RUI = (() => {
         guard(s.users.length<999,"演示档案已满。");
         const idx=s.users.length, id="demo-"+idx;
         s.users.push({...s.users[0],id,idx,name,phone:"0000000"+String(1000+idx),approved:false,requested:false,consent:false,screen:null,pause:false,
-          approvedOn:null,profile:{},effective:[],history:[],feedback:[],plans:[],viewed:{},checkins:[],claim:null});
+          approval:0,approvedOn:null,profile:{},effective:[],history:[],feedback:[],plans:[],viewed:{},checkins:[],claim:null});
         resultId=id;message="演示档案已建立";note(message,name);break;
       }
       case "register":
@@ -223,7 +259,7 @@ const RUI = (() => {
             p.pause=false;message="已完成模拟复核";
           }else{
             guard(!p.screen.some(Boolean),"问答有待核实项目，请先重新评估。");
-            p.approved=true;p.approvedOn=d;p.requested=false;message="演示方案已批准";
+            p.approved=true;p.approval=(p.approval||1)+1;p.approvedOn=d;p.requested=false;message="演示方案已批准";
           }
         }else{
           guard(a.decision==="keep","请选择处理方式。");
@@ -237,7 +273,7 @@ const RUI = (() => {
       }
       case "plan":{
         own();const item=plan(p,a.slots,Number(a.minutes),d);
-        guard(item.blocks.every(b=>b.courses.reduce((n,id)=>n+courses[id].duration,0)<=item.minutes*60),"时段不足，请调整可用时间。");
+        guard(fits(item),"时段不足，请调整可用时间。");
         p.plans.push(item);message="已采用安排 v1."+item.version;note("采用时段安排");break;
       }
       case "session":{
@@ -286,5 +322,5 @@ const RUI = (() => {
     guard(!s.bookings.some(b=>b.id!==skip && b.status!=="已取消" && b.therapist===person && b.confirmed===moment),"这位治疗师的时段已占用，请更换时间或治疗师。");
   }
   const usage=(p,d)=>({ done:p.daily.filter(id=>finished(p,d,id)).length,total:p.daily.length });
-  return {projects,courses,slots,slotNames,content,today,day,days,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,profile,booking,when,follow,canChange,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
+  return {projects,courses,slots,slotNames,content,today,day,days,screened,fits,scheduleAt,lastWeek,suggestion,difference,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,profile,booking,when,follow,canChange,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
 })();

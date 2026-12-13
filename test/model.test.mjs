@@ -99,3 +99,51 @@ test("活动保留资格不会随新规则变更，取消后原到期日不变",
   assert.equal(R.phase(s,s.users[0],d),"已保留资格");
   assert.equal(R.phase(s,s.users[0],R.day(d,2)),"资格已过期");
 });
+test("每周回顾只统计批准后的应练日，不计今天或休息日",()=>{
+  const p=start().users[0];
+  const report=R.lastWeek(p,d);
+  assert.equal(report.all.length,7);
+  assert.equal(report.planned.length,6);
+  assert.equal(report.percent,100);
+  assert.equal(report.all.includes(d),false);
+  p.approvedOn=R.day(d,-2);
+  assert.equal(R.lastWeek(p,d).planned.length,2);
+  p.approvedOn=d;
+  assert.equal(R.lastWeek(p,d).percent,null);
+  p.approvedOn=tomorrow;
+  assert.equal(R.allowed(p,d),false);
+  assert.throws(()=>R.plan(p,["am"],60,d));
+});
+test("有点吃力可建议已选备用时段，不能自行改课、采用或解除暂停",()=>{
+  const initial=start();
+  const s=apply(initial,{type:"plan",slots:["am","pm"],minutes:60});
+  const p=s.users[0];assert.equal(R.suggestion(p,d).changed,false);
+  p.feedback.push({date:R.day(d,-1),course:"breath",feel:"有点吃力"});
+  const rec=R.suggestion(p,d);assert.ok(rec.changed);
+  assert.deepEqual([...rec.slots],["pm"]);
+  const review=R.plan(p,rec.slots,rec.minutes,d);
+  assert.deepEqual([...review.blocks[0].courses],[...p.daily]);
+  assert.ok(R.difference(p.plans[0],review).includes("20:30"));
+  assert.equal(p.plans.length,1);
+  assert.equal(p.plans[0].blocks[0].time,"08:00");
+  p.pause=true;
+  assert.equal(R.suggestion(p,d),null);
+  assert.throws(()=>R.plan(p,rec.slots,rec.minutes,d));
+});
+test("采用的时段不回填过去，也不会跨越授权撤回和重新批准",()=>{
+  let s=apply(start(),{type:"plan",slots:["noon"],minutes:45});
+  assert.equal(R.scheduleAt(s.users[0],R.day(d,-1)),undefined);
+  assert.equal(R.scheduleAt(s.users[0],tomorrow).blocks[0].time,"12:30");
+  s=apply(s,{type:"withdraw"});
+  s=apply(s,{type:"profile",period:"暂不填写",delivery:"暂不填写",screen:Array(5).fill(false),consent:true});
+  s=apply(s,{type:"review",uid:"u-a",signed:true,decision:"continue"},pro);
+  assert.equal(R.scheduleAt(s.users[0],tomorrow),undefined);
+  assert.equal(s.users[0].plans.length,1);
+});
+test("缺失问答、非布尔授权、缺失审批日期等异常数据都不能直接开练",()=>{
+  for(const value of [{screen:null},{screen:[]},{screen:[false]},{consent:"true"},{approved:1},{pause:null},{approvedOn:null}]){
+    const p={...start().users[0],...value};
+    assert.ok(!R.allowed(p,d));
+    assert.throws(()=>R.plan(p,["pm"],45,d));
+  }
+});

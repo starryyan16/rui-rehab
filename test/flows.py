@@ -197,6 +197,13 @@ def plan_flow(ctx,p):
     assert "休息日" in p.locator(".week-plan").inner_text()
     assert person(p)["daily"]==start["daily"]
     assert "v1.2" in p.locator("#page").inner_text()
+    click(p,"weekly-review")
+    assert "应练日完成" in p.locator("#sheet").inner_text()
+    snap(p,"review-week")
+    click(p,"close")
+    click(p,"plan-item:2")
+    assert "每次可用时间" in p.locator("#sheet").inner_text()
+    click(p,"close")
     click(p,"nav:records")
     assert p.locator(".month-grid button.now").count()==1
     click(p,"month:-1");click(p,"month:1")
@@ -281,6 +288,9 @@ def campaign_flow(ctx,p):
     assert person(p)["claim"]["booking"] is None and person(p)["claim"]["expires"]==expiry
     click(p,"about");click(p,"reset");save(p)
     assert snapshot(p)["revision"]==0 and not person(p)["claim"]
+    click(p,"about");click(p,"walkthrough");click(p,"walk:campaign")
+    click(p,"hold")
+    assert person(p,"u-d")["claim"] is not None and not person(p)["claim"]
 def two_tabs(ctx,p):
     second=ctx.new_page()
     second.on("pageerror",lambda err:errors.append(str(err)))

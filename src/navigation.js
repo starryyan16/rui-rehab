@@ -97,11 +97,11 @@ function account(){
   function entry(id,p,role,desc){
     return `<button type="button" class="row account-line" ${action("identity:"+id)} aria-pressed="${current===id}">${avatar(p.idx,40)}<span class="row-text"><strong>${h(p.name)}${role?`<span class="role-label">${h(role)}</span>`:""}</strong><small>${h(desc)}</small></span>${current===id?icon("checkCircle",22):icon("right",16)}</button>`;
   }
-  const patients=data.users.filter((p,i)=>i<3||p.id===ui.uid||p.id.startsWith("demo-"));
+  const patients=data.users.filter((p,i)=>i<4||p.id===ui.uid||p.id.startsWith("demo-"));
   sheet("切换演示身份",`<div class="stack tight">
     ${hint("全部身份均为虚构，切换后可体验同一份演示数据。")}
     <div><h3>管理端</h3>${loops.map(([role,desc])=>entry(role,staffMembers[role],R.roleNames[role],desc)).join("")}</div>
-    <div><h3>用户端</h3>${patients.map(p=>entry(p.id,p,"",R.gate(p))).join("")}</div>
+    <div><h3>用户端</h3>${patients.map(p=>entry(p.id,p,"",R.gate(p)+(p.id==="u-d"?" · 活动"+R.phase(data,p,today):""))).join("")}</div>
     ${btn("关于 rui","about","soft wide","info")}</div>`);
 }
 function about(){
@@ -120,6 +120,7 @@ function walkthrough(){
     <div>${row("walk:booking","预约到店","选择项目和意向时间，提交后切到管理端确认。","calendar")}
     ${row("walk:training","体验跟练","使用林小禾的演示方案，尝试播放、快进和反馈。","wind","purple")}
     ${row("walk:review","体验复核","在训练管理中选择陈可欣，切换至专业负责人。","shield","orange")}
+    ${row("walk:campaign","使用打卡资格","用许念的演示档案，体验领取资格和预约。","gift","purple")}
     ${row("walk:post","管理科普","调整上架状态，切到用户端核对列表。","book","green")}
     ${row("walk:store","查看门店应用","浏览收银、库存、排班和系统设置。","apps","grey")}</div>
     ${hint("选择项目会切到相应的演示身份。不会自动提交表单或改变审批结论。")}</div>`,{back:"about"});

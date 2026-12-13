@@ -12,7 +12,7 @@ function patientOverview(){
 }
 function courseCard(){
   const p=me(),count=R.usage(p,today),active=R.allowed(p,today);
-  const schedule=p.plans.at(-1);
+  const schedule=R.scheduleAt(p,today);
   const rows=p.daily.map(id=>{
     const c=R.courses[id],done=R.finished(p,today,id);
     const block=schedule?.blocks.find(b=>b.courses.includes(id));
@@ -47,25 +47,26 @@ function patientHome(){
     </div></div></div>`;
 }
 function planPage(){
-  const p=me(),plan=p.plans.at(-1);
+  const p=me(),plan=R.scheduleAt(p,today);
   return `<div class="stack">${subhead("本周计划",R.md(R.monday(today))+" 至 "+R.md(R.day(R.monday(today),6)),btn("AI 安排","ai","soft","spark"))}
     <div class="columns"><div class="stack">
     ${panel("每周安排",R.eligible(p)?`<div class="week-plan">${R.days(R.monday(today),7).map(d=>{
       const rest=R.rest(p,d),done=p.effective.includes(d);
-      const schedule=plan?.blocks.map(b=>b.time+" "+b.courses.map(k=>R.courses[k].title).join("、")).join(" · ");
+      const upcoming=d<p.approvedOn;
+      const schedule=R.scheduleAt(p,d)?.blocks.map(b=>b.time+" "+b.courses.map(k=>R.courses[k].title).join("、")).join(" · ");
       return `<div class="plan-day ${d===today?"chosen":""}"><div><strong>${d===today?"今天":R.weekday(d)}</strong><small>${R.md(d)}</small></div>
-      <div>${rest?"休息日":h(schedule||p.daily.map(k=>R.courses[k].title).join("、"))}</div>
-      ${rest?chip("休息"):done?status("已完成"):d===today?btn("跟练","nav:today","soft"):chip(d<today?"未完成":"待训练")}</div>`;
+      <div>${upcoming?"方案尚未生效":rest?"休息日":h(schedule||p.daily.map(k=>R.courses[k].title).join("、"))}</div>
+      ${upcoming?chip("未安排"):rest?chip("休息"):done?status("已完成"):d===today?btn("跟练","nav:today","soft"):chip(d<today?"未完成":"待训练")}</div>`;
     }).join("")}</div>`:`<div class="pad">${notice("请先核对授权及评估状态。暂停或未获批期间不能开始训练或生成安排。","orange","shield") }${row("safety","查看安全建档")}</div>`,
       plan?chip("v1."+plan.version,"blue"):"")}</div>
     <div class="stack">${panel("方案信息",`<div class="pad stack tight"><div class="spread"><strong>专业评估</strong>${status(R.gate(p))}</div>
       ${p.approved?kv([["当前阶段","阶段一 · 基础感知"],["批准日期",p.approvedOn],["批准人","演示专业负责人"],["休息日","周"+R.week[p.rest]]]):""}
       ${hint("训练内容为虚构方案演示，正式参数待专业机构提供。")}</div>`)}
-    ${panel("安排记录",p.plans.length?auditList(p.plans.slice().reverse().map(item=>({label:"v1."+item.version,who:item.blocks.map(b=>b.time).join("、"),date:item.date}))):row("ai","设置方便的训练时段","不会改变获批的课程或次数","spark","purple"))}
+    ${arrangementLog(p)}
     ${safetyActions()}</div></div></div>`;
 }
 function aiSheet(slots,minutes){
-  const p=me(),prev=p.plans.at(-1);
+  const p=me(),prev=R.scheduleAt(p,today);
   if(!R.eligible(p)){
     sheet("AI 安排",`<div class="stack tight">${notice("待评估、未授权或暂停期间不能生成新安排。","orange","shield")}
       ${prev?kv([["最近采用","v1."+prev.version],["训练时段",prev.blocks.map(b=>b.time).join("、")]]):""}
@@ -78,20 +79,23 @@ function aiSheet(slots,minutes){
     ${Object.entries(R.slots).map(([k,time])=>check("slot",R.slotNames[k]+"　"+time,selected.includes(k),false).replace('name="slot"','name="slot" value="'+k+'"')).join("")}</fieldset>
     ${select("每次方便的时间","minutes",[15,20,30,45,60].map(n=>[String(n),n+" 分钟"]),String(minutes||prev?.minutes||30))}
     ${hint("生成后，你可以先查看本周安排，再决定是否采用。")}
+    ${prev?btn("一周回顾","weekly-review","soft wide","chart"):""}
   </div>`,{submit:"生成本周安排",save:f=>previewPlan(f.getAll("slot"),Number(f.get("minutes")))});
 }
 function previewPlan(slots,minutes){
-  const p=me(),prev=p.plans.at(-1);
+  const p=me(),prev=R.scheduleAt(p,today);
   let plan;
   try{plan=R.plan(p,slots,minutes,today);}catch(e){return setError(e.message);}
-  const tooLong=plan.blocks.some(b=>b.courses.reduce((n,id)=>n+R.courses[id].duration,0)>minutes*60);
+  const tooLong=!R.fits(plan);
   const explanation=plan.blocks.length>1?"可用时间少于两节录音的总时长，已分到不同时间。":"按照选择的可用时段，保留原有课程顺序。";
   sheet("本周安排预览",`<div class="stack tight"><div class="spread"><h3>阶段一 · 基础感知</h3>${chip("v1."+plan.version,"blue")}</div>
     ${kv(plan.blocks.map(b=>[b.time+" "+R.slotNames[b.slot],b.courses.map(k=>R.courses[k].title).join("、")]))}
-    ${hint("每周"+R.week[p.rest]+"休息。表中时长取自录音，不代表正式训练建议。")}
+    ${weekPreview(p,plan)}
+    ${hint("每周"+R.week[p.rest]+"休息。新安排从采用当天开始，过去的安排保留原样。")}
     ${tooLong?notice("当前时段放不下完整录音，请调整时段或可用时间。","orange"):""}
     <h3>为什么这样安排</h3><p>${explanation}所有必做课程均来自当前已批准的演示方案。</p>
-    ${prev?hint("上次采用的时段为 "+prev.blocks.map(b=>b.time).join("、")+"。"):""}
+    ${prev?notice("对比 v1."+prev.version+"，"+R.difference(prev,plan)):""}
+    ${scheduleChecks(p,plan)}
     ${btn("修改时段","ai-again:"+slots.join(",")+"|"+minutes,"soft wide")}</div>`,
     {submit:tooLong?"":"采用安排",save:tooLong?null:()=>act({type:"plan",slots,minutes})});
 }
