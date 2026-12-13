@@ -39,6 +39,7 @@ function story(id){
       el.pause();el.removeAttribute("src");el.load();
       if(ui.patient&&time>0)act({type:"watch",content:id,time:Math.floor(time)},{keep:true,update:false});
     }});
+  $("sheet").dataset.content=id;
   if(playable){
     const video=$("clip");
     video.addEventListener("loadedmetadata",()=>{

@@ -299,11 +299,17 @@ def two_tabs(ctx,p):
     p.wait_for_function('JSON.parse(localStorage.getItem("rui-pair-demo-v1")).bookings.length===21')
     expect(p.locator(".stats strong").nth(2)).to_have_text("5")
     click(p,"book-filter:pending");click(p,"booking:"+id);click(p,"confirm:"+id);save(p)
-    expect(second.locator("#sheet")).not_to_be_visible()
+    expect(second.locator("#sheet")).to_be_visible()
+    expect(second.locator("#sheet .chip").last).to_have_text("已确认")
     assert visit(second,id)["status"]=="已确认"
+    click(second,"close")
     click(second,"nav:today");click(second,"course:breath");click(second,"play:breath")
     second.wait_for_function("document.querySelector('#audio')?.currentTime>.2")
-    click(p,"close");click(p,"mode:user")
+    click(p,"close")
+    click(p,"nav:library");click(p,"publish:assessment-article");save(p)
+    second.wait_for_timeout(120)
+    assert second.locator("#audio").evaluate("a=>!a.paused")
+    click(p,"mode:user")
     click(p,"discomfort");save(p)
     expect(second.locator("#audio")).to_have_count(0)
     assert person(second)["pause"]
@@ -345,7 +351,18 @@ def resilience(ctx,p):
     assert p.locator("#storage-warning").is_visible()
     click(p,"about");click(p,"reset");save(p)
     assert snapshot(p)["revision"]==0
-flows=[booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,library_flow,campaign_flow,two_tabs,mobile_flow,resilience]
+def memory_only(ctx,p):
+    p.add_init_script("""Object.defineProperty(window, "localStorage", {get(){throw new DOMException("Blocked","SecurityError")}})""")
+    p.reload(wait_until="load")
+    expect(p.locator("#storage-warning")).to_contain_text("刷新后改动会丢失")
+    click(p,"mode:user");click(p,"new-book")
+    click(p,"pick-time:14:00");field(p,"contact").check();save(p)
+    assert "待确认" in p.locator("#sheet").inner_text()
+    click(p,"close");click(p,"mode:admin")
+    assert p.locator(".stats strong").nth(2).inner_text()=="5"
+    p.reload(wait_until="load")
+    assert p.locator(".stats strong").nth(2).inner_text()=="4"
+flows=[memory_only,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,library_flow,campaign_flow,two_tabs,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]

@@ -60,6 +60,7 @@ function showBooking(id,message=""){
     ${ui.patient&&R.follow(b)?btn("切到管理端确认","cross-admin:"+id,"subtle wide","laptop"):!ui.patient&&ui.role!=="desk"?btn("在用户端查看","cross-user:"+id,"subtle wide","phone"):""}
     ${!change&&!verify&&!arrive?btn("完成","close","soft wide"):""}
     </div>`);
+  $("sheet").dataset.booking=id;
 }
 function cancelBooking(id){
   const b=R.booking(data,id);

@@ -20,8 +20,8 @@ function render(fresh=false){
   $("rail").innerHTML=rail();
   $("toolbar").innerHTML=toolbar();
   $("dock").innerHTML=dock();
-  $("storage-warning").hidden=!locked;
-  $("storage-warning").textContent=locked?storageProblem:"";
+  $("storage-warning").hidden=!locked&&!memoryOnly;
+  $("storage-warning").textContent=locked?invalidData:memoryOnly?memoryMessage:"";
   const page=$("page"),top=page.scrollTop;
   page.dataset.page=ui.tab;
   page.innerHTML=`<div class="page-in">${draw()}</div>`;

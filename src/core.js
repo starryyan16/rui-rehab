@@ -1,21 +1,9 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const h=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const R=RUI, key="rui-pair-demo-v1";
-const storageProblem="演示数据无法读取，当前仅可预览。请检查浏览器存储权限。";
-function readData(raw) {
-  const data=raw?JSON.parse(raw):R.seed();
-  if(data?.version!==1 || !Array.isArray(data.users) || data.users.length<3 || !Array.isArray(data.bookings) || !Array.isArray(data.reports) ||
-      !Array.isArray(data.published) || !Array.isArray(data.audit) || !Array.isArray(data.read) || !data.config ||
-      !data.users.every(p=>p && typeof p.name==="string" && ["effective","history","feedback","plans","daily","checkins"].every(k=>Array.isArray(p[k]))) ||
-      !data.bookings.every(b=>b && R.profile(data,b.uid) && typeof b.intent==="string") ) throw Error("Invalid demo snapshot");
-  return data;
-}
-let raw=null, data, locked=false, today=R.today();
-try{
-  raw=localStorage.getItem(key);data=readData(raw);
-  if(!raw){raw=JSON.stringify(data);localStorage.setItem(key,raw);}
-}catch{locked=true;data=R.seed();}
+const R=RUI,key=demoKey;
+let {raw,data,locked,memoryOnly}=firstRead();
+let today=R.today();
 const ui={
   role:"admin",uid:"u-a",tab:"home",patient:false,compact:false,
   dates:{agenda:today,bookings:""},filters:{status:"",search:"",review:"",type:"",users:"",library:""},
@@ -64,13 +52,14 @@ function hideSheet(){
   const fn=cleanup;cleanup=null;onsubmit=null;
   if(fn)fn();
   if($("sheet").open)$("sheet").close();
-  $("sheet").replaceChildren();ui.modal=null;
+  $("sheet").replaceChildren();delete $("sheet").dataset.booking;delete $("sheet").dataset.content;ui.modal=null;
 }
 function sheet(title,body,{submit="",save=null,cls="",back="",danger=false,close=null}={}){
   if(cleanup){const fn=cleanup;cleanup=null;fn();}
   const dialog=$("sheet");
   onsubmit=save;cleanup=close;ui.modal=title;
   dialog.className=cls;
+  delete dialog.dataset.booking;delete dialog.dataset.content;
   dialog.innerHTML=`<form id="dialog-form">
     <div class="sheet-top">${back?ib("返回",back,"left",20):'<span class="ib"></span>'}<h2 id="sheet-title">${h(title)}</h2>${ib("关闭","close","close",19,"round")}</div>
     <div class="sheet-inside">${body}</div><p id="form-error" role="alert"></p>
@@ -81,16 +70,17 @@ function sheet(title,body,{submit="",save=null,cls="",back="",danger=false,close
   target?.focus({preventScroll:true});
 }
 function act(change,{keep=false,silent=false,update=true}={}){
-  if(locked){setError(storageProblem);return false;}
+  if(locked){setError(invalidData);return false;}
   let result;
   try{result=R.evolve(data,change,actor(),R.today());}
   catch(e){setError(e.message);return false;}
   try{
-    if(localStorage.getItem(key)!==raw){
+    if(!memoryOnly&&localStorage.getItem(key)!==raw){
       setError("其他页面刚更新了数据，请重新打开这条记录。");return false;
     }
     const next=JSON.stringify(result.state);
-    localStorage.setItem(key,next);raw=next;data=result.state;
+    if(!memoryOnly){localStorage.setItem(key,next);raw=next;}
+    data=result.state;
   }catch{setError("未能保存。请检查浏览器的存储权限或剩余空间。");return false;}
   if(!keep)hideSheet();
   if(update)render();
@@ -98,18 +88,28 @@ function act(change,{keep=false,silent=false,update=true}={}){
   return result;
 }
 function readExternal(){
-  if(locked)return;
+  if(locked||memoryOnly)return;
   let next;
   try{
     const changed=localStorage.getItem(key);
     if(changed===raw)return;
     next=readData(changed);raw=changed;
   }catch{
-    locked=true;hideSheet();render();return;
+    locked=true;cleanup=null;stopMedia();hideSheet();render();return;
   }
-  data=next;if(!me())ui.uid="u-a";
-  if($("sheet").open){cleanup=null;stopMedia();hideSheet();}
-  render();toast("另一页面已更新，当前显示最新记录");
+  const previous=me(),same=R.profile(next,ui.uid),wasOpen=$("sheet").open;
+  const appointment=$("sheet").dataset.booking;
+  const keepAudio=playing&&same&&R.allowed(same,R.today())&&same.approval===previous?.approval&&same.daily.includes(playing.id)&&next.revision>0;
+  const keepVideo=$("clip")&&same&&next.published.includes($("sheet").dataset.content);
+  data=next;
+  if(!me())ui.uid="u-a";
+  if(wasOpen&&!keepAudio&&!keepVideo){
+    cleanup=null;stopMedia();hideSheet();
+  }
+  render();
+  if(appointment&&R.booking(data,appointment)&&(!ui.patient||R.booking(data,appointment).uid===ui.uid)){
+    showBooking(appointment,"已同步其他页面的最新预约状态");
+  }else if(!keepAudio&&!keepVideo)toast(ui.patient&&me().pause?"训练已暂停，等待专业复核":"另一页面已更新，当前显示最新记录");
 }
 function filters(items,current,cmd){
   return `<div class="filters">${items.map(v=>{const [id,title]=Array.isArray(v)?v:[v,v];return `<button type="button" ${action(cmd+":"+id)} aria-pressed="${id===current}">${h(title)}</button>`;}).join("")}</div>`;

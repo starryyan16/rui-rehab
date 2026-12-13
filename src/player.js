@@ -15,6 +15,7 @@ function resumePoint(id){
   return last&&!last.complete&&last.at>1&&last.at<R.courses[id].duration-1?last.at:0;
 }
 function checkCourse(id){
+  if(locked){toast(invalidData);return false;}
   if(!R.allowed(me(),R.today())||!me().daily.includes(id)||!Object.hasOwn(R.courses,id)){
     if(R.eligible(me()))toast("今天是休息日。");
     else safety();
