@@ -34,6 +34,11 @@ async function workspace(){
     document:{getElementById:node,addEventListener(){}},
     window:{addEventListener:(name,fn)=>{events[name]=fn}},
     AbortController,clearTimeout,setTimeout(){},clearInterval,setInterval(){},
+    FormData:class {
+      constructor(form){this.data=form.values}
+      get(key){return this.data[key]??null}
+      has(key){return Object.hasOwn(this.data,key)}
+    },
     Audio:class{
       async play(){this.paused=false;this.onplaying?.()}
       pause(){this.paused=true;this.onpause?.()}
@@ -45,7 +50,7 @@ async function workspace(){
     }
   };
   const ui = runInNewContext(source+
-    "\n;({render,handle,send,review,startAudio,pulse,current:()=>playback,view:()=>tab})",env);
+    "\n;({render,handle,send,review,startAudio,pulse,submission,current:()=>playback,view:()=>tab})",env);
   await new Promise(resolve=>setImmediate(resolve));
   return {ui,env,calls,events,main:node("app"),sheet:node("sheet")};
 }
@@ -143,4 +148,28 @@ test("离线或会话心跳失效会停止录音。未送达的不适反馈明�
   ui.render(s);
   assert.doesNotMatch(main.innerHTML,/开始跟练|AI 安排/);
   assert.match(main.innerHTML,/未送达/);
+});
+
+test("分配人员和负责人可处理技术问题，不适单独复核，首次审核前不能恢复训练",async()=>{
+  const {ui,sheet,main}=await workspace();
+  const example={status:"暂停待复核",previouslyApproved:false,proId:1,
+    openReports:[{id:5,kind:"身体不适",reason:"试用不适",at:"2026-12-14T11:12:00Z"},
+                 {id:8,kind:"技术问题",reason:"录音按钮",at:"2026-12-14T09:00:00Z"}]};
+  ui.render(payload("patient",example));
+  ui.handle("tab","record");
+  assert.doesNotMatch(main.innerHTML,/处理技术问题/);
+  for(const role of ["lead","pro"]){
+    const s=payload(role,example);
+    ui.render(s);
+    ui.review(s.patients[0]);
+    assert.equal(sheet.innerHTML.match(/处理技术问题/g).length,1);
+    assert.match(sheet.innerHTML,/尚无已批准/);
+    assert.doesNotMatch(sheet.innerHTML,/恢复训练/);
+    const form={dataset:{api:"review"},values:{password:"local",note:"虚构意见"}};
+    assert.equal(ui.submission(form).signed,false);
+    form.values.confirm="on";
+    assert.equal(ui.submission(form).signed,true);
+    ui.handle("resolve","8");
+    assert.deepEqual({...ui.submission({dataset:{api:"resolve"},values:{}})},{id:1,rev:9,reportId:8});
+  }
 });

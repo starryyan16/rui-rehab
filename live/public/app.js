@@ -8,10 +8,10 @@ const decisions = {approve:"批准方案",hold:"暂缓",resume:"恢复训练",op
 const slots = {am:"晨间",noon:"午后",pm:"晚间"};
 const views = {
   admin:{accounts:"账号管理",appointments:"预约管理",audit:"操作记录"},
-  lead:{patients:"专业审核"}, pro:{patients:"分配给我"}, desk:{appointments:"预约管理"},
+  lead:{patients:"用户档案"}, pro:{patients:"分配给我"}, desk:{appointments:"预约管理"},
   patient:{today:"今日训练",record:"安全建档",appointments:"我的预约"}
 };
-const titles = {admin:"机构管理",lead:"专业审核",pro:"专业工作台",desk:"预约管理",patient:"居家训练"};
+const titles = {admin:"机构管理",lead:"专业审核",pro:"专业工作台",desk:"到店接待",patient:"居家训练"};
 const paths = {
   arrow:"M9 5l7 7-7 7", close:"M6 6l12 12M6 18L18 6",
   refresh:"M20 8a8.6 8.6 0 1 0 .3 7M20 3v5h-5",
@@ -30,7 +30,7 @@ let unsentReport = null;
 const h = value => String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
 const mark = '<span class="wordmark">rui</span><span class="edition">机构试用</span>';
-const warning = "仅用虚构资料，勿录入真实健康信息或用于实际训练。";
+const warning = "仅用虚构资料，勿录入真实健康信息或实际跟练。";
 const demo = `<a href="../rui-demo/pair.html" class="link">体验双端演示${icon("arrow")}</a>`;
 const art = '<img class="lake" alt="" src="./lake.svg">';
 const btn = (label,action,id="",cls="",glyph="") => `<button type="button" class="btn ${cls}" data-action="${h(action)}" data-id="${h(id)}">${glyph?icon(glyph):""}${h(label)}</button>`;
@@ -162,8 +162,11 @@ function visit(a,action){
 }
 
 function histories(p){
-  const reports = (p.openReports||[]).map(r=>`<li><strong>${h(r.kind)}</strong><small>${h(stamp(r.at))}</small><p>${h(r.reason)}</p></li>`);
-  const reviews = (p.reviews||[]).map(r=>`<li><strong>${h(decisions[r.decision]||r.decision)} · ${h(r.actor)}</strong>
+  const canResolve = state.user.role==="lead"||(state.user.role==="pro"&&p.proId===state.user.id);
+  const reports = (p.openReports||[]).map(r=>`<li><strong>${h(r.kind)}</strong>
+    <small>${h(stamp(r.at))}</small><p>${h(r.reason)}</p>
+    ${canResolve&&r.kind==="技术问题"?btn("处理技术问题","resolve",r.id,"soft"):""}</li>`);
+  const reviews = (p.reviews||[]).map(r=>`<li><strong>${h(r.decision==="resume"?"完成不适复核":decisions[r.decision]||r.decision)} · ${h(r.actor)}</strong>
     <small>${h(stamp(r.at))}</small><p>${h(r.note)}</p></li>`);
   return `${reports.length?`<div><h3>待处理反馈</h3><ul class="history">${reports.join("")}</ul></div>`:""}
     ${reviews.length?`<div><h3>专业意见与审核记录</h3><ul class="history">${reviews.join("")}</ul></div>`:""}`;
@@ -191,17 +194,25 @@ function patients(){
       <div class="tools">${chip(p.status)}${btn("查看档案","review",p.id,"soft","review")}</div></div>`).join("")||
       empty(state.user.role==="lead"?"暂无可审核档案。":"当前没有分配给你的用户。")}</div></div>`;
 }
+function resolveIssue(p,reportId){
+  const report=p.openReports.find(item=>item.kind==="技术问题"&&String(item.id)===reportId);
+  if(!report) return;
+  openSheet("处理技术问题",form("resolve",`<h3>${h(p.display)} · 档案 ${h(p.id)}</h3>
+    <p>${h(report.reason)}</p>${note("确认后标记为已处理。训练资格和不适复核状态保持不变。")}`,"确认已处理"),
+    {id:p.id,rev:p.rev,reportId:report.id});
+}
 function review(p){
   const paused = p.status==="暂停待复核", lead = state.user.role==="lead";
   const options = lead?{hold:"暂缓"}:{opinion:"提交专业意见"};
   if(lead&&!p.answers?.some(Boolean)) {
     const decision = paused?"resume":"approve";
-    options[decision] = decisions[decision];
+    options[decision] = paused&&p.previouslyApproved===false?"完成不适复核":decisions[decision];
   }
   const canReview = p.consent&&p.answers&&(!lead||["待审核","暂缓","暂停待复核"].includes(p.status));
   const content = `<div class="stack">
     <div class="spread"><h3>${h(p.display)} · 档案 ${h(p.id)}</h3>${chip(p.status)}</div>
     ${summary(p)}${p.consent?histories(p):""}
+    ${paused&&p.previouslyApproved===false?note("该用户尚无已批准的方案。完成不适复核后，仍需单独审核方案才能开始训练。"):""}
     ${p.consent?note(`固定试用方案为${state.courses.map(c=>c.title).join("、")}。问卷与方案待专业机构审定。`):""}
     ${canReview?form("review",`${lead?field("审核结论",pick("decision",options,"","请明确选择审核结论")):""}
       ${field("专业意见（用户可见）",'<textarea rows="3" name="note" required maxlength="240" placeholder="仅填写虚构的试用意见"></textarea>')}
@@ -280,8 +291,8 @@ function proposal(p){
     ${Object.entries(state.slots).map(([key,time])=>`<label><input type="checkbox" name="available" value="${h(key)}" checked>${slots[key]} ${h(time)}</label>`).join("")}
     </div></fieldset>
     ${field("每个时段可用时间",pick("minutes",{30:"30 分钟",45:"45 分钟",60:"60 分钟"},30))}
-    ${field("时段偏好",'<input name="text" maxlength="120" required placeholder="例如，我早上更方便">')}
-    <small>只填写时间偏好，请勿提供个人或健康信息。</small>`,"生成安排"),p);
+    ${field("时段偏好（选填）",'<input name="text" maxlength="120" placeholder="例如，我早上更方便">')}
+    <small>留空按所选时段的先后顺序安排。请勿提供个人或健康信息。</small>`,"生成安排"),p);
 }
 function preview(p){
   const plan = state.proposal;
@@ -359,7 +370,7 @@ async function request(endpoint,body){
 }
 const success={
   accounts:"账号已创建，首次登录需修改密码。",reset:"密码已重置，原会话已失效。",access:"账号状态已更新。",
-  assign:"已保存分配。",review:"已保存签署记录。",intake:"已提交档案。",withdraw:"授权已撤回。",
+  assign:"已保存分配。",review:"已保存签署记录。",resolve:"技术反馈已处理。",intake:"已提交档案。",withdraw:"授权已撤回。",
   feedback:"反馈已提交。",adopt:"已采用时段安排。",book:"预约已提交，等待前台确认。",
   cancel:"预约已取消。",visit:"预约已更新。",logout:"已退出登录。",finish:"本次跟练已记录。"
 };
@@ -381,7 +392,8 @@ function submission(formNode){
       answers:state.questions.map((_,i)=>f.get("q"+i)==="yes")};
     case "withdraw": return {rev};
     case "feedback": return {kind:active.kind,reason:text("reason")};
-    case "review": return {id,rev,decision:f.get("decision")||"opinion",note:text("note"),password:f.get("password")};
+    case "review": return {id,rev,decision:f.get("decision")||"opinion",note:text("note"),password:f.get("password"),signed:f.has("confirm")};
+    case "resolve": return {id,rev,reportId:active.reportId};
     case "proposal":
       if(!f.has("available")) throw Error("请至少选择一个可用时段。");
       return {rev,text:text("text"),minutes:Number(f.get("minutes")),available:f.getAll("available")};
@@ -559,6 +571,7 @@ function handle(action,id){
         ${pwd("password","设置临时密码")}${check("确认重置密码并结束此账号的原有会话。")}`,"确认重置"),u);
     }
     case "review": return review(state.patients.find(p=>String(p.id)===id));
+    case "resolve": return resolveIssue(active,id);
     case "intake": return intake(patient);
     case "withdraw": return openSheet("撤回授权",form("withdraw",
       note("撤回授权后无法继续训练。重新建档并通过审核后才可恢复。","risk"),"确认撤回",true),patient);

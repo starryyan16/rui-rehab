@@ -32,7 +32,7 @@ def submit(p, action, success=True):
         p.locator(f'form[data-api="{action}"] button[type=submit]').click()
     response = caught.value
     response.finished()
-    p.wait_for_function("!document.querySelector('[aria-busy=true]')")
+    expect(p.locator("[aria-busy=true]")).to_have_count(0)
     assert response.ok == success, (action, response.status, response.json().get("error"))
     return response.json()
 
@@ -54,8 +54,10 @@ def login(p, name, secret, success=True):
 
 def sign(p, decision, secret):
     click(p, "refresh")
-    p.wait_for_function("!document.querySelector('[aria-busy=true]')")
+    expect(p.locator("[aria-busy=true]")).to_have_count(0)
     click(p, "review")
+    if decision == "resume" and "尚无已批准" in p.locator("#sheet").inner_text():
+        expect(field(p, "decision")).to_contain_text("完成不适复核")
     if decision != "opinion":
         field(p, "decision").select_option(decision)
     else:
@@ -118,11 +120,18 @@ def run(browser, base, owner):
     shot(a, "admin")
     print("PASS login, forced password change, four roles, assignment")
     p = people["patient"]
+    # Assignment after login changes the case revision. Fetch the new one before signing the intake.
+    p.reload(wait_until="networkidle")
     click(p, "intake")
     field(p, "consent").check()
     for option in p.locator('input[type=radio][value=no]').all():
         option.check()
     assert submit(p, "intake")["patients"][0]["status"] == "待审核"
+    click(p, "discomfort")
+    field(p, "reason").fill("测试首次获批前的复核流程")
+    assert submit(p, "feedback")["patients"][0]["status"] == "暂停待复核"
+    check = sign(people["lead"], "resume", credentials["lead"])
+    assert check["patients"][0]["status"] == "待审核"
     sign(people["pro"], "opinion", credentials["pro"])
     sign(people["lead"], "approve", credentials["lead"])
     p.reload(wait_until="networkidle")
@@ -149,10 +158,20 @@ def run(browser, base, owner):
     click(p, "tech")
     field(p, "reason").fill("测试音量按钮")
     assert submit(p, "feedback")["patients"][0]["status"] == "已批准"
+    pro = people["pro"]
+    pro.reload(wait_until="networkidle")
+    click(pro, "review")
+    click(pro, "resolve")
+    result = submit(pro, "resolve")["patients"][0]
+    assert result["status"] == "已批准" and not result["openReports"]
+    p.reload(wait_until="networkidle")
     if p.locator('[data-action="start"]').count():
         click(p, "start")
         expect(p.locator("#playing")).to_contain_text("正在播放")
         shot(p, "player")
+        with p.expect_response(lambda r: r.url.endswith("/api/pulse"), timeout=14000) as pulse:
+            pass
+        assert pulse.value.json()["ok"]
     click(p, "discomfort")
     field(p, "reason").fill("试用反馈，虚构不适记录")
     assert submit(p, "feedback")["patients"][0]["status"] == "暂停待复核"

@@ -83,7 +83,8 @@ header{padding-top:env(safe-area-inset-top,0px)}
 .vista,.horizon{position:relative;isolation:isolate;overflow:hidden;background:#e2edff}
 .vista{min-height:520px;display:flex;flex-direction:column;justify-content:flex-start;padding:clamp(32px,4vw,52px)}
 .lake,.vista::after,.horizon::after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.lake{object-fit:cover;object-position:63% 55%;z-index:-2}
+.lake{aspect-ratio:860/260;z-index:-2;object-fit:fill}
+.vista .lake{height:100%;width:auto;min-width:100%;left:62%;right:auto;transform:translateX(-62%)}
 .vista::after,.horizon::after{content:"";z-index:-1}
 .vista::after{background:linear-gradient(152deg,#f0f7ff 0,#eaf2ffe0 19%,#f1f7ff00 61%)}
 .vista h1{font-size:clamp(2rem,3.3vw,2.8rem);line-height:1.27;letter-spacing:-.035em;color:#152e5c}
@@ -95,7 +96,7 @@ header{padding-top:env(safe-area-inset-top,0px)}
 .login-wrap .caution{align-self:center}
 .shell{padding-bottom:calc(36px + var(--bottom))}
 .horizon{display:flex;align-items:center;border-radius:var(--radius);min-height:clamp(145px,15vw,184px);padding:var(--pad)}
-.horizon .lake{object-fit:fill}
+.horizon .lake{height:auto;min-height:100%;top:57%;bottom:auto;transform:translateY(-57%)}
 .horizon::after{background:linear-gradient(90deg,#e9f2ffd9 0%,#e9f2ff99 25%,transparent 55%)}
 .horizon p{color:#3b557e;margin-bottom:8px;font-size:.95rem}
 .horizon h1{color:#102851}
@@ -135,6 +136,7 @@ summary{cursor:pointer;font-weight:600;color:var(--action);padding:10px 0}
 .history li{padding-block:14px;border-bottom:1px solid var(--edge)}
 .history p{font-size:.95rem;white-space:pre-wrap}
 .history small+p{margin-top:6px}
+.history .btn{margin-top:12px}
 .field{gap:6px}
 .field>span,legend{font-weight:550;font-size:.94rem}
 fieldset{border:0;min-width:0}
@@ -179,7 +181,7 @@ progress::-webkit-progress-value{background:var(--action)}
   .vista::after,.horizon::after{background:linear-gradient(90deg,#edf5fff5,#e7f2ffda 32%,transparent 72%)}
   .vista h1{font-size:1.68rem}
   .vista p{font-size:.88rem;margin-top:8px}
-  .vista .lake,.horizon .lake{object-fit:cover;object-position:55% center}
+  .vista .lake,.horizon .lake{width:auto;min-width:100%;height:100%;left:53%;right:auto;top:0;transform:translateX(-53%)}
   .signin{padding:24px}
   .signin h2{font-size:1.36rem}
   .signin p{margin:5px 0 20px;font-size:.94rem}
