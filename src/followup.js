@@ -3,10 +3,11 @@
 function setupAvailability(visit,staffCheck){
   const form=$("dialog-form"),box=$("availability"),inputs=form.elements;
   const buttons=Array.from(form.querySelectorAll("[data-act^='pick-time:']"));
-  const stateAt=time=>{
+  const stateAt=(time,cutoff)=>{
     const uid=inputs.uid?.value||visit?.uid||ui.uid;
     const day=inputs.date.value;
     if(!R.validDate(day)||!time)return {};
+    if(cutoff&&R.slotElapsed(day,time,today,cutoff))return {elapsed:true,msg:"所选时段已过，请选择之后的时间。"};
     const busy=R.occupied(data,uid,day+" "+time,visit?.id);
     if(busy.samePerson)return {msg:ui.patient?"这个时间你已有预约，请换个时间。":"该用户在这个时间已有预约，请换个时间。"};
     if(staffCheck&&busy.therapists.includes(inputs.therapist.value)){
@@ -17,8 +18,10 @@ function setupAvailability(visit,staffCheck){
   };
   function refresh(){
     $("form-error").textContent="";
+    const cutoff=ui.patient?R.beijingMinute():null;
     for(const control of buttons){
-      const item=stateAt(control.textContent);
+      const item=stateAt(control.textContent,cutoff);
+      control.disabled=!!item.elapsed;
       control.classList.toggle("busy",!!item.msg);
       if(item.msg){
         control.title=item.msg;control.setAttribute("aria-description",item.msg);
@@ -26,12 +29,16 @@ function setupAvailability(visit,staffCheck){
         control.removeAttribute("title");control.removeAttribute("aria-description");
       }
     }
-    const {msg,other}=stateAt(inputs.time.value);
+    let {msg,other}=stateAt(inputs.time.value,cutoff);
+    if(!inputs.time.value&&buttons.every(b=>b.disabled)){
+      msg=inputs.date.max===today?"资格今天到期，常用时段已过。请向门店确认可约时间。":"今天的常用时段已过，可选择其他日期。";
+    }
     box.innerHTML=msg?notice(msg,"orange","calendar")+(other?.length?`<div class="free-staff">${other.map(name=>btn("改为"+name,"choose-therapist:"+name,"soft")).join("")}</div>`:""):"";
   }
   form.addEventListener("input",refresh);
   form.addEventListener("change",refresh);
   form.addEventListener("rui-refresh",refresh);
+  form.addEventListener("submit",refresh);
   refresh();
 }
 

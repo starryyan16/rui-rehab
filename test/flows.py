@@ -143,7 +143,43 @@ def calendar_flow(ctx,p):
     assert "林小禾" in p.locator("#sheet").inner_text()
     click(p,"close")
     assert p.locator('#dock [data-act="nav:appointments"]').get_attribute("aria-current")=="page"
+def self_booking_time(ctx,p):
+    import datetime
+    p.locator(".stats").wait_for()
+    day=snapshot(p)["seedDate"]
+    tomorrow=(datetime.date.fromisoformat(day)+datetime.timedelta(days=1)).isoformat()
+    def set_time(clock):
+        p.clock.set_fixed_time(datetime.datetime.fromisoformat(day+"T"+clock+":20+08:00"))
+    set_time("14:20")
+    click(p,"mode:user");click(p,"new-book")
+    assert date_text(p)==tomorrow
+    field(p,"date").fill(day)
+    morning=p.locator('#sheet [data-act="pick-time:09:00"]')
+    later=p.locator('#sheet [data-act="pick-time:15:00"]')
+    expect(morning).to_be_disabled()
+    expect(later).to_be_enabled()
+    field(p,"time").fill("14:19")
+    expect(p.locator("#availability")).to_contain_text("时段已过")
+    field(p,"contact").check();save(p)
+    expect(p.locator("#form-error")).to_contain_text("时段已过")
+    click(p,"pick-time:15:00")
+    set_time("15:01")
+    save(p)
+    expect(later).to_be_disabled()
+    expect(p.locator("#form-error")).to_contain_text("时段已过")
+    assert len(snapshot(p)["bookings"])==20
+    set_time("17:01")
+    field(p,"time").fill("")
+    expect(p.locator("#availability")).to_contain_text("常用时段已过")
+    field(p,"date").fill(tomorrow)
+    expect(morning).to_be_enabled()
+    click(p,"pick-time:09:00");save(p)
+    assert snapshot(p)["bookings"][-1]["intent"]==tomorrow+" 09:00"
+    assert subject(p)=="预约详情"
 def followup_flow(ctx,p):
+    import datetime
+    p.locator(".stats").wait_for()
+    p.clock.set_fixed_time(datetime.datetime.fromisoformat(snapshot(p)["seedDate"]+"T08:15:00+08:00"))
     click(p,"new-book");click(p,"pick-time:09:00")
     assert "已有预约" in p.locator("#availability").inner_text()
     expect(p.locator('#sheet [data-act="pick-time:09:00"]')).to_have_class("busy")
@@ -528,6 +564,15 @@ def campaign_flow(ctx,p):
     click(p,"about");click(p,"walkthrough");click(p,"walk:campaign")
     click(p,"hold")
     assert person(p,"u-d")["claim"] is not None and not person(p)["claim"]
+    # A one-day entitlement must never default to tomorrow, beyond its expiry.
+    click(p,"about");click(p,"reset");save(p)
+    click(p,"nav:campaign");click(p,"campaign-edit")
+    field(p,"validDays").fill("1");save(p)
+    click(p,"about");click(p,"walkthrough");click(p,"walk:campaign")
+    click(p,"hold");click(p,"redeem")
+    last=person(p,"u-d")["claim"]["expires"]
+    assert date_text(p)==last==snapshot(p)["seedDate"]
+    assert field(p,"date").get_attribute("min")==field(p,"date").get_attribute("max")==last
 def two_tabs(ctx,p):
     second=ctx.new_page()
     second.on("pageerror",lambda err:errors.append(str(err)))
@@ -828,7 +873,7 @@ def pair_flow(ctx,p):
     expect(client.locator("#page")).to_have_attribute("data-page","today")
     p.locator("#exit").click()
     expect(p.locator("#page")).to_have_attribute("data-page","home")
-flows=[pair_flow,guided_pair,billing_pair,portable_pair,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,signoff_flow,intake_flow,plan_flow,audio_flow,recover_audio,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
+flows=[pair_flow,guided_pair,billing_pair,portable_pair,memory_only,calendar_flow,followup_flow,self_booking_time,booking_flow,safety_flow,signoff_flow,intake_flow,plan_flow,audio_flow,recover_audio,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]

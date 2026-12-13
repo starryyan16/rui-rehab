@@ -46,6 +46,22 @@ test("预约校验拒绝无联系授权、错日期、错项目和治疗师冲�
   const b=start().bookings[0];
   assert.throws(()=>apply(start(),{type:"register",date:d,time:b.confirmed.slice(11),therapist:b.therapist,project:b.project,uid:"u-a"},desk),/占用/);
 });
+test("用户预约和改期按北京时间拒绝已过的分钟，前台仍能补登当天到店",()=>{
+  const instant=new Date("2026-12-13T06:20:51Z");
+  assert.equal(R.beijingMinute(instant),"14:20");
+  assert.equal(R.beijingMinute(new Date("2026-12-13T16:00:00Z")),"00:00");
+  const seed=start(),requestNow={...request,date:d,time:"14:20"};
+  const run=(a,actor=patient)=>R.evolve(seed,a,actor,undefined,instant);
+  for(const time of ["00:00","09:00","14:19","14:20"]){
+    assert.throws(()=>run({...requestNow,time}),/时段已过/);
+    assert.throws(()=>run({type:"reschedule",id:"AP-1008",rev:1,date:d,time}),/时段已过/);
+  }
+  assert.equal(run({...requestNow,time:"14:21"}).state.bookings.at(-1).intent,d+" 14:21");
+  assert.equal(run({...request,time:"09:00"}).state.bookings.at(-1).intent,tomorrow+" 09:00");
+  assert.equal(run({...requestNow,type:"register",uid:"u-a",time:"09:06"},desk).state.bookings.at(-1).status,"已确认");
+  assert.equal(seed.bookings.length,20);
+  assert.equal(R.booking(seed,"AP-1008").confirmed,d+" 14:30");
+});
 test("技术反馈与不适分开，暂停后仅专业负责人可以签署模拟恢复",()=>{
   const report={type:"report",reason:"示例",kind:"技术问题"};
   let s=apply(start(),report);

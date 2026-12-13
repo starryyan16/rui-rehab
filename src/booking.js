@@ -6,22 +6,23 @@ function bookSheet({id="",mode="",source="自助预约",content="",uid="",select
   const heading=approve?"确认到店时间":editing?"申请改期":isAdmin?"新增预约":"预约到店";
   const original=b?.status==="已确认"?b.confirmed:b?.intent;
   const date=original?.slice(0,10) || selectedDay || (isAdmin?(ui.dates.bookings||today):R.day(today,1));
-  const nearest=date<today?today:date;
+  const activity=source==="打卡领取";
+  const expiry=b?.expiry||(activity?p.claim?.expires||R.day(today,data.config.validDays-1):"");
+  const nearest=date<today?today:expiry&&date>expiry&&expiry>=today?expiry:date;
   const time=original?.slice(11)||selectedTime;
   const officeBook=creating&&isAdmin;
-  const activity=source==="打卡领取";
   const project=b?.project || (activity?p.claim?.project||data.config.project:R.projects[0]);
   const chooseProject=creating&&!activity&&source!=="科普预约";
   const fields=`<div class="stack tight">
     ${officeBook?select("预约用户","uid",data.users.map(person=>[person.id,person.name+" · "+masked(person)]),p.id):userline(p)}
     ${chooseProject?select("预约项目","project",R.projects,project,"required"):kv([["预约项目",project],...(b?.confirmed?[["已确认时间",R.fmt(b.confirmed)]]:[]),...(approve?[["用户意向",R.fmt(b.intent)]]:[])])}
     ${isAdmin&&!editing?select("治疗师","therapist",R.people,b?.therapist||staffName||R.people[0]):""}
-    <div class="form-pair">${input(isAdmin&&!editing?"到店日期":"意向日期","date",nearest,"date",`required min="${today}"`)}
+    <div class="form-pair">${input(isAdmin&&!editing?"到店日期":"意向日期","date",nearest,"date",`required min="${today}"${expiry?` max="${expiry}"`:""}`)}
     ${input(isAdmin&&!editing?"到店时间":"意向时间","time",time,"time","required")}</div>
     <div class="time-options" role="group" aria-label="常用时间">${R.times.map(t=>`<button type="button" ${action("pick-time:"+t)} aria-pressed="${time===t}">${t}</button>`).join("")}</div>
     <div id="availability" aria-live="polite"></div>
     ${editing&&b.confirmed?notice("新时间确认前，原到店时间仍然保留。"):""}
-    ${b?.expiry||activity?notice("预约有效期至 "+R.md(b?.expiry||p.claim?.expires||R.day(today,data.config.validDays-1))+"。"):""}
+    ${expiry?notice("预约有效期至 "+R.md(expiry)+"。"):""}
     ${ui.patient&&creating?check("contact","同意门店就本次预约联系我（演示，不会实际联系）"):""}
     ${hint("南塘店 · 北京时间。仅使用虚构资料，展示时段不代表实际号源。")}
     </div>`;

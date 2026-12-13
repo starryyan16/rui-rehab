@@ -18,6 +18,9 @@ const RUI = (() => {
   ];
   const dateFmt = new Intl.DateTimeFormat("sv-SE", { timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit" });
   const today = () => dateFmt.format(new Date());
+  const minuteFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const beijingMinute=(instant=new Date())=>minuteFmt.format(instant);
+  const slotElapsed=(date,time,d,minute)=>date<d||date===d&&time<=minute;
   const day = (date,n) => new Date(Date.parse(date+"T00:00:00Z")+86400000*n).toISOString().slice(0,10);
   const dow = date => new Date(date+"T12:00:00Z").getUTCDay();
   const monday = date => day(date,-((dow(date)+6)%7));
@@ -171,16 +174,20 @@ const RUI = (() => {
   }
   function guard(ok,message){if(!ok)throw Error(message);}
   function field(v,len=60){guard(typeof v==="string" && !!v.trim() && v.trim().length<=len,"请检查必填项和字数。");return v.trim();}
-  function whenChecked(a,d,expiry){
+  function whenChecked(a,d,expiry,cutoff){
     guard(validDate(a.date) && a.date>=d && validTime(a.time),"请选择今天或之后的有效日期与时间。");
+    guard(!cutoff||!slotElapsed(a.date,a.time,d,cutoff),"所选时段已过，请选择之后的时间。");
     guard(!expiry || a.date<=expiry,"预约时间超过资格有效期。");
     return a.date+" "+a.time;
   }
   const staffActions=new Set(["confirm","arrive","config","publish","review","resolve","register","add-user"]);
   // The role selector is for simulation only. Production authorization must be checked on the server.
-  function evolve(current,a,actor,d=today()){
+  function evolve(current,a,actor,d,instant=new Date()){
+    d??=dateFmt.format(instant);
     const s=JSON.parse(JSON.stringify(current));
     const admin=actor.role==="admin",pro=actor.role==="pro",staff=Object.hasOwn(roleNames,actor.role);
+    // Front-desk registration may be retrospective on the same day. A client request must be in the future.
+    const cutoff=staff||!["submit","reschedule"].includes(a.type)?null:beijingMinute(instant);
     const requireStaff=()=>guard(staff,"请切换到管理端操作。");
     if(staffActions.has(a.type))requireStaff();
     const b=a.id?booking(s,a.id):null;
@@ -220,7 +227,7 @@ const RUI = (() => {
         }else if(source==="科普预约"){
           guard(s.published.includes(a.content),"内容已下架。");project=projects[0];
         }else guard(["自助预约","前台登记"].includes(source)&&projects.includes(project),"请选择目录中的项目。");
-        const intent=whenChecked(a,d,claim?.expires);
+        const intent=whenChecked(a,d,claim?.expires,cutoff);
         noConflict(p.id,intent);
         const id="AP-"+s.next++;
         const confirmed=staff?intent:null;
@@ -246,7 +253,7 @@ const RUI = (() => {
           if(p.claim?.booking===b.id)p.claim.booking=null;
           b.status="已取消";message="预约已取消";
         }else{
-          const target=whenChecked(a,d,b.expiry);
+          const target=whenChecked(a,d,b.expiry,cutoff);
           noConflict(p.id,target,b.id);
           if(a.type==="confirm"){
             guard(follow(b),"这条预约已处理。");
@@ -372,5 +379,5 @@ const RUI = (() => {
     guard(!occupied(s,null,moment,skip).therapists.includes(person),"这位治疗师的时段已占用，请更换时间或治疗师。");
   }
   const usage=(p,d)=>({ done:p.daily.filter(id=>finished(p,d,id)).length,total:p.daily.length });
-  return {projects,courses,slots,slotNames,content,today,day,days,screened,fits,scheduleAt,lastWeek,suggestion,difference,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,staffMembers,profile,booking,when,follow,canChange,occupied,dailyGrid,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
+  return {projects,courses,slots,slotNames,content,today,beijingMinute,slotElapsed,day,days,screened,fits,scheduleAt,lastWeek,suggestion,difference,dow,monday,week,md,weekday,longDate,fmt,clock,times,people,roleNames,staffMembers,profile,booking,when,follow,canChange,occupied,dailyGrid,rest,gate,eligible,allowed,finished,completeDay,streak,phase,plan,seed,evolve,usage,validDate};
 })();

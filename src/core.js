@@ -72,7 +72,7 @@ function sheet(title,body,{submit="",save=null,cls="",back="",lead="",danger=fal
 function act(change,{keep=false,silent=false,update=true}={}){
   if(locked){setError(invalidData);return false;}
   let result;
-  try{result=R.evolve(data,change,actor(),R.today());}
+  try{result=R.evolve(data,change,actor());}
   catch(e){setError(e.message);return false;}
   try{
     if(!memoryOnly&&localStorage.getItem(key)!==raw){

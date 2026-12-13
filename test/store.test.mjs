@@ -10,7 +10,7 @@ const d="2026-12-13",staff={role:"pro"},user={role:"patient",uid:"u-a"};
 const clone=v=>readData(JSON.stringify(v));
 test("合法快照可以从建档到恢复、采用安排和结束课程反复读写",()=>{
   let state=clone(R.seed(d));
-  const step=(a,actor=user)=>{state=clone(R.evolve(state,a,actor,d).state)};
+  const step=(a,actor=user)=>{state=clone(R.evolve(state,a,actor,d,new Date(d+"T08:00:00+08:00")).state)};
   step({type:"report",kind:"身体不适",reason:"演示"});
   step({type:"review",uid:user.uid,reviewIds:["R-2"],signed:true,decision:"continue"},staff);
   step({type:"withdraw"});
