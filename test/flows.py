@@ -1,0 +1,363 @@
+"""End-to-end tests against the build. Uses only disposable profiles and fictional data.
+RUI_TEST_URL can be a file URL or a loopback static site (with trailing slash).
+"""
+import sys,os,traceback
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+ROOT=Path(__file__).resolve().parents[1]
+OUT=ROOT / "review"
+BASE=os.environ.get("RUI_TEST_URL","http://127.0.0.1:8767/rui/")
+assert BASE.startswith(("http://127.0.0.1:", "file:///"))
+OUT.mkdir(exist_ok=True)
+def snapshot(page):
+    return page.evaluate('JSON.parse(localStorage.getItem("rui-pair-demo-v1"))')
+def person(page,uid="u-a"):
+    return next(p for p in snapshot(page)["users"] if p["id"]==uid)
+def visit(page,id):
+    return next(b for b in snapshot(page)["bookings"] if b["id"]==id)
+def subject(page):
+    return page.locator("#sheet-title").inner_text()
+def click(page,cmd):
+    prefix="#sheet " if page.locator("#sheet[open]").count() else ""
+    page.locator(prefix+'[data-act="'+cmd+'"]:visible').first.click()
+def save(page):
+    page.locator("#dialog-form button[type=submit]").click()
+def field(page,name):
+    return page.locator('#dialog-form [name="'+name+'"]')
+def snap(page,label):
+    page.screenshot(path=OUT/("flow-"+label+".png"),animations="disabled")
+def date_text(p):
+    return p.locator('input[name="date"]').input_value()
+def start_book(p,t="16:00",method="new-book"):
+    click(p,method)
+    click(p,"pick-time:"+t)
+    field(p,"contact").check()
+    save(p)
+    assert subject(p)=="预约详情",p.locator("#sheet").inner_text()
+    return snapshot(p)["bookings"][-1]["id"]
+def approve(p):
+    if p.locator('#sheet [data-act^="switch-pro:"]').count():
+        p.locator('#sheet [data-act^="switch-pro:"]').click()
+    field(p,"decision").select_option("continue")
+    field(p,"signed").check()
+    save(p)
+def choose(p,uid):
+    click(p,"account");click(p,"identity:"+uid)
+def booking_flow(ctx,p):
+    assert p.locator(".stats strong").all_text_contents()==["12","5","4","2"]
+    click(p,"book-filter:today")
+    assert p.locator(".appt-row").count()==12
+    p.locator("#booking-query").fill("林小禾")
+    assert p.locator(".appt-row").count()==1
+    click(p,"book-clear")
+    click(p,"mode:user")
+    click(p,"nav:visits")
+    id=start_book(p,method="project:2")
+    assert visit(p,id)["project"]=="磁刺激"
+    assert visit(p,id)["status"]=="待确认"
+    assert visit(p,id)["confirmed"] is None
+    click(p,"cross-admin:"+id)
+    assert subject(p)=="预约详情"
+    click(p,"confirm:"+id)
+    click(p,"pick-time:16:30");save(p)
+    assert visit(p,id)["status"]=="已确认"
+    orig=visit(p,id)["confirmed"]
+    assert orig.endswith("16:30")
+    click(p,"cross-user:"+id)
+    click(p,"reschedule:"+id)
+    click(p,"pick-time:15:30")
+    save(p)
+    assert visit(p,id)["confirmed"]==orig and visit(p,id)["status"]=="改期待确认"
+    snap(p,"reschedule")
+    click(p,"cross-admin:"+id)
+    click(p,"confirm:"+id);save(p)
+    assert visit(p,id)["confirmed"].endswith("15:30")
+    click(p,"cross-user:"+id);click(p,"close")
+    click(p,"notifications")
+    assert id in p.locator("#sheet").inner_text()
+    click(p,"mark-read");click(p,"close")
+    assert p.locator(".notification .unread").count()==0
+    click(p,"booking:"+id)
+    click(p,"cancel:"+id)
+    click(p,"booking:"+id)
+    assert visit(p,id)["status"]=="已确认"
+    click(p,"cancel:"+id);save(p)
+    p.reload(wait_until="load")
+    assert visit(p,id)["status"]=="已取消"
+    assert p.locator("#page").get_attribute("data-page")=="visits"
+    click(p,"mode:admin");click(p,"book-filter:arrived")
+    assert p.locator(".appt-row").count()==5
+    click(p,"nav:home")
+    click(p,"new-book")
+    field(p,"uid").select_option("u-a")
+    click(p,"pick-time:09:00")
+    save(p)
+    assert "已占用" in p.locator("#form-error").inner_text()
+    field(p,"therapist").select_option("吴雨桐");save(p)
+    id=snapshot(p)["bookings"][-1]["id"]
+    click(p,"arrive:"+id);click(p,"close")
+    assert p.locator(".stats strong").all_text_contents()[:2]==["13","6"]
+    p.keyboard.press("Control+k")
+    p.locator("#global-query").fill(id)
+    click(p,"booking:"+id)
+    assert "已到店" in p.locator("#sheet").inner_text()
+    assert p.locator('#sheet [data-act^="cancel:"]').count()==0
+def safety_flow(ctx,p):
+    click(p,"mode:user");click(p,"tech");save(p)
+    assert subject(p)=="已提交" and not person(p)["pause"]
+    techid=snapshot(p)["reports"][0]["id"]
+    click(p,"close")
+    click(p,"course:breath");click(p,"play:breath")
+    p.wait_for_function("document.querySelector('#audio')?.currentTime>.25")
+    click(p,"discomfort")
+    assert not p.locator("#audio").count()
+    save(p);assert subject(p)=="训练已暂停" and person(p)["pause"]
+    click(p,"close")
+    assert not p.locator('[data-act^="course:"]').count()
+    click(p,"ai")
+    assert not p.locator("button[type=submit]").count()
+    click(p,"close")
+    click(p,"safety");click(p,"cross-review:u-a")
+    assert not p.locator('[name="signed"]').count()
+    assert "训练中感到不适" not in p.locator("#sheet").inner_text()
+    click(p,"switch-pro:u-a")
+    assert "训练中感到不适" in p.locator("#sheet").inner_text()
+    field(p,"signed").check()
+    save(p)
+    assert person(p)["pause"]
+    click(p,"review:u-a")
+    snap(p,"review")
+    approve(p)
+    assert not person(p)["pause"]
+    choose(p,"desk")
+    assert p.locator('[data-act="nav:reviews"]').count()==0
+    assert "身体不适" not in p.locator("#page").inner_text()
+    click(p,"review-filter:tech")
+    click(p,"tech-view:"+techid);save(p)
+    assert snapshot(p)["reports"][-2]["status"]=="已处理"
+    click(p,"nav:users");click(p,"user:u-a")
+    assert "居家训练" not in p.locator("#sheet").inner_text()
+    click(p,"close");choose(p,"u-b")
+    assert not p.locator('[data-act^="course:"]').count()
+    click(p,"safety");click(p,"cross-review:u-b");approve(p)
+    assert person(p,"u-b")["approved"]
+    click(p,"mode:user");assert p.locator('[data-act="course:breath"]').count()>0
+    click(p,"nav:mine");click(p,"consent");click(p,"withdraw");save(p)
+    assert not person(p,"u-b")["consent"] and not person(p,"u-b")["approved"]
+    click(p,"nav:today");assert not p.locator('[data-act^="course:"]').count()
+def intake_flow(ctx,p):
+    click(p,"nav:users");click(p,"add-user")
+    # Treat a name containing markup as plain text everywhere.
+    nickname='代号 <rui> & 测试'
+    field(p,"name").fill(nickname)
+    save(p);uid=snapshot(p)["users"][-1]["id"]
+    assert nickname in p.locator("#sheet").inner_text()
+    assert not p.locator("rui").count()
+    click(p,"as-patient:"+uid)
+    assert not p.locator('[data-act^="course:"]').count()
+    click(p,"safety");click(p,"intake")
+    field(p,"period").select_option("6–12 个月");save(p)
+    field(p,"consent").check();save(p)
+    for i in range(5):
+        p.locator('input[name="q%d"][value="%s"]'%(i,"y" if i==2 else "n")).check()
+    save(p)
+    assert "待核实" in p.locator("#sheet").inner_text()
+    click(p,"intake-back:3")
+    assert p.locator("input[name=q2]:checked").input_value()=="y"
+    save(p);save(p)
+    assert person(p,uid)["requested"] and not person(p,uid)["approved"]
+    click(p,"cross-review:"+uid);click(p,"switch-pro:"+uid)
+    assert not p.locator("#sheet input[name=signed]").count()
+    click(p,"close");click(p,"mode:user")
+    click(p,"safety");click(p,"intake");save(p);save(p)
+    p.locator("input[name=q2][value=n]").check();save(p);save(p)
+    click(p,"cross-review:"+uid)
+    approve(p)
+    assert person(p,uid)["approved"] and not person(p,uid)["pause"]
+    p.reload()
+    click(p,"mode:user");assert nickname in p.locator(".dateline").inner_text()
+def plan_flow(ctx,p):
+    click(p,"mode:user")
+    start=person(p)
+    click(p,"ai")
+    for el in field(p,"slot").all():el.uncheck()
+    save(p)
+    assert "请选择" in p.locator("#form-error").inner_text()
+    p.locator("input[value=am]").check()
+    field(p,"minutes").select_option("15");save(p)
+    assert not p.locator("#sheet button[type=submit]").count()
+    click(p,"ai-again:am|15")
+    p.locator("input[value=pm]").check()
+    field(p,"minutes").select_option("30");save(p);save(p)
+    assert len(person(p)["plans"][-1]["blocks"])==2
+    click(p,"ai")
+    field(p,"minutes").select_option("45");save(p);save(p)
+    click(p,"nav:plan")
+    assert p.locator(".plan-day").count()==7
+    assert "休息日" in p.locator(".week-plan").inner_text()
+    assert person(p)["daily"]==start["daily"]
+    assert "v1.2" in p.locator("#page").inner_text()
+    click(p,"nav:records")
+    assert p.locator(".month-grid button.now").count()==1
+    click(p,"month:-1");click(p,"month:1")
+    p.locator(".month-grid button.now").click()
+    assert "训练详情" in subject(p)
+def audio_flow(ctx,p):
+    click(p,"mode:user")
+    initial=len(person(p)["effective"])
+    click(p,"course:breath");click(p,"play:breath")
+    p.wait_for_function("document.querySelector('#audio')?.currentTime>.2")
+    click(p,"toggle-play")
+    click(p,"seek:15");click(p,"seek:15");click(p,"seek:-15")
+    assert 15<=p.locator("#audio").evaluate("el=>el.currentTime")<18
+    p.locator("#scrub").evaluate("el=>{el.value=181;el.dispatchEvent(new Event('input'))}")
+    p.wait_for_function("document.querySelector('#elapsed').textContent==='03:01'")
+    click(p,"close")
+    assert 180<=person(p)["history"][-1]["at"]<182
+    click(p,"course:breath");assert "03:01" in p.locator("#sheet").inner_text()
+    click(p,"play:breath")
+    p.wait_for_function("document.getElementById('audio').currentTime>181")
+    for idx,key in enumerate(["breath","slow5"]):
+        if idx:
+            click(p,"course:"+key);click(p,"play:"+key)
+            p.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+        p.locator("#audio").evaluate("el=>{el.currentTime=el.duration-.4}")
+        p.get_by_text("本次训练完成",exact=True).wait_for()
+        click(p,"feedback:"+key+"|刚好")
+        assert len(person(p)["effective"])==initial+idx
+    assert p.locator(".patient-hero h2").inner_text()=="今日训练已完成"
+    click(p,"nav:records")
+    assert len(person(p)["feedback"])==2
+def library_flow(ctx,p):
+    click(p,"nav:library");click(p,"library-type:视频")
+    cards=p.locator('.story[data-act^="story:"]')
+    ids=[x.get_attribute("data-act").split(":")[1] for x in cards.all()]
+    assert len(ids)==4
+    click(p,"publish:"+ids[0]);save(p)
+    click(p,"mode:user");click(p,"nav:library")
+    assert not p.locator('[data-act="story:'+ids[0]+'"]').count()
+    click(p,"mode:admin");click(p,"nav:library")
+    click(p,"publish:"+ids[0]);save(p)
+    click(p,"mode:user");click(p,"nav:library")
+    for i,item in enumerate(ids):
+        click(p,"story:"+item)
+        v=p.locator("#clip")
+        p.wait_for_function("document.querySelector('#clip').readyState>=1")
+        dur=v.evaluate("v=>v.duration")
+        assert dur>4
+        print("播放",item,round(dur,2),"秒")
+        v.evaluate("async v=>{await v.play();v.currentTime=4;}")
+        p.wait_for_function("document.querySelector('#clip').currentTime>4.12")
+        v.evaluate("v=>v.pause()")
+        v.screenshot(path=OUT/("clip-"+str(i)+".png"))
+        click(p,"close")
+        assert person(p)["viewed"][item]>=4
+    click(p,"story:"+ids[0]);p.wait_for_function("document.querySelector('#clip').currentTime>=4")
+    click(p,"from-story:"+ids[0])
+    click(p,"pick-time:14:30");field(p,"contact").check();save(p)
+    assert snapshot(p)["bookings"][-1]["source"]=="科普预约"
+    click(p,"close");click(p,"nav:library");click(p,"library-type:图文")
+    assert p.locator(".story").count()==2
+    click(p,"story:home-article");assert p.locator(".reading").is_visible()
+def campaign_flow(ctx,p):
+    click(p,"nav:campaign");click(p,"campaign-edit")
+    field(p,"threshold").fill("6");field(p,"validDays").fill("3");save(p)
+    click(p,"mode:user");click(p,"nav:visits")
+    click(p,"checkin");assert len(person(p)["checkins"])==6
+    click(p,"hold");expiry=person(p)["claim"]["expires"]
+    click(p,"mode:admin");click(p,"nav:campaign");click(p,"campaign-edit")
+    field(p,"project").fill("不同的测试活动");field(p,"validDays").fill("99");save(p)
+    click(p,"mode:user");click(p,"nav:visits")
+    id=start_book(p,"15:00","redeem")
+    assert visit(p,id)["project"]=="到店康复评估体验" and visit(p,id)["expiry"]==expiry
+    click(p,"cancel:"+id);save(p)
+    assert person(p)["claim"]["booking"] is None and person(p)["claim"]["expires"]==expiry
+    click(p,"about");click(p,"reset");save(p)
+    assert snapshot(p)["revision"]==0 and not person(p)["claim"]
+def two_tabs(ctx,p):
+    second=ctx.new_page()
+    second.on("pageerror",lambda err:errors.append(str(err)))
+    second.goto(BASE+"#user/today",wait_until="domcontentloaded")
+    id=start_book(second)
+    p.wait_for_function('JSON.parse(localStorage.getItem("rui-pair-demo-v1")).bookings.length===21')
+    expect(p.locator(".stats strong").nth(2)).to_have_text("5")
+    click(p,"book-filter:pending");click(p,"booking:"+id);click(p,"confirm:"+id);save(p)
+    expect(second.locator("#sheet")).not_to_be_visible()
+    assert visit(second,id)["status"]=="已确认"
+    click(second,"nav:today");click(second,"course:breath");click(second,"play:breath")
+    second.wait_for_function("document.querySelector('#audio')?.currentTime>.2")
+    click(p,"close");click(p,"mode:user")
+    click(p,"discomfort");save(p)
+    expect(second.locator("#audio")).to_have_count(0)
+    assert person(second)["pause"]
+    expect(second.locator('[data-act="course:breath"]')).to_have_count(0)
+    second.close()
+def mobile_flow(ctx,p):
+    p.set_viewport_size({"width":375,"height":812})
+    click(p,"mode:user")
+    id=start_book(p)
+    click(p,"cross-admin:"+id);click(p,"confirm:"+id);save(p)
+    click(p,"cross-user:"+id);click(p,"close")
+    assert p.locator("#dock").is_visible()
+    click(p,"nav:mine");click(p,"nav:records")
+    click(p,"nav:today");click(p,"course:breath");click(p,"play:breath")
+    p.wait_for_function("document.querySelector('#audio')?.currentTime>.15")
+    click(p,"tech");save(p)
+    assert not person(p)["pause"]
+    click(p,"close");click(p,"mode:admin")
+    click(p,"more");click(p,"nav:apps")
+    p.locator("#app-query").fill("库存")
+    click(p,"module:0:库存管理")
+    frame=p.frame_locator("#module-frame")
+    expect(frame.locator("#main .module-page")).to_be_visible()
+    snap(p,"mobile-stock")
+def resilience(ctx,p):
+    click(p,"book-filter:pending")
+    p.evaluate('''()=>{
+      window.__save=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(){throw new DOMException("Full", "QuotaExceededError")};
+    }''')
+    b=snapshot(p)["bookings"][6]
+    click(p,"booking:"+b["id"]);click(p,"confirm:"+b["id"]);save(p)
+    assert "未能保存" in p.locator("#form-error").inner_text()
+    assert visit(p,b["id"])["status"]=="待确认"
+    p.evaluate('()=>{ Storage.prototype.setItem=window.__save; }')
+    save(p);assert visit(p,b["id"])["status"]=="已确认"
+    p.evaluate('localStorage.setItem("rui-pair-demo-v1","{broken")')
+    p.reload(wait_until="load")
+    assert p.locator("#storage-warning").is_visible()
+    click(p,"about");click(p,"reset");save(p)
+    assert snapshot(p)["revision"]==0
+flows=[booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,library_flow,campaign_flow,two_tabs,mobile_flow,resilience]
+errors=[]
+def run():
+    failed=[]
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(channel="chrome",headless=True,args=["--mute-audio"])
+        for flow in flows:
+            if len(sys.argv)>1 and flow.__name__ not in sys.argv[1:]:continue
+            ctx=browser.new_context(viewport={"width":1366,"height":860},locale="zh-CN",timezone_id="Asia/Shanghai",reduced_motion="reduce")
+            ctx.set_default_timeout(4800)
+            p=ctx.new_page()
+            errors.clear()
+            p.on("pageerror",lambda error:errors.append(str(error)))
+            p.on("console",lambda msg:errors.append(msg.text[:160]) if msg.type=="error" else None)
+            def monitor(req):
+                if not req.url.startswith(("data:","blob:","file://","http://127.0.0.1:")):errors.append("Non-local URL: "+req.url[:120])
+            ctx.on("request",monitor)
+            try:
+                p.goto(BASE,wait_until="domcontentloaded")
+                flow(ctx,p)
+                assert not errors,errors
+                print("PASS",flow.__name__,flush=True)
+            except Exception:
+                failed.append(flow.__name__)
+                print("FAIL",flow.__name__,errors,flush=True)
+                traceback.print_exc(limit=5)
+                snap(p,"failed-"+flow.__name__)
+            finally:
+                ctx.close()
+        browser.close()
+    if failed:raise SystemExit("Failed: "+", ".join(failed))
+if __name__=="__main__":run()
+

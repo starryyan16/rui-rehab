@@ -68,10 +68,11 @@ function showMore(){
 }
 function toolbar(){
   const p=selectedProfile(),unread=messageList().filter(m=>!data.read.includes(m.id)).length;
-  const title=ui.tab==="module"?moduleById(ui.legacy)?.name:activeEntry()[1];
+  const userTitles={plan:"本周计划",library:"康复科普",visits:"我的预约",records:"训练记录"};
+  const title=ui.tab==="module"?moduleById(ui.legacy)?.name:ui.patient&&userTitles[ui.tab]||activeEntry()[1];
   const primary=ui.patient?"预约到店":"新增预约";
   const quick=["home","today"].includes(ui.tab)?btn(primary,"new-book","primary plus-book","plus"):"";
-  return `<div class="toolbar-name"><button type="button" class="mobile-brand" aria-label="rui 演示说明" ${action("about")}>rui</button><h1>${h(title)}</h1>
+  return `<div class="toolbar-name"><button type="button" class="mobile-brand" aria-label="rui 演示说明" ${action("about")}>rui<small>演示</small></button><h1>${h(title)}</h1>
     <button type="button" ${action("about")} class="demo-badge" title="演示说明">演示</button></div>
     <div class="mode" role="group" aria-label="选择演示端">
       <button type="button" ${action("mode:admin")} aria-pressed="${!ui.patient}">${icon("laptop",18)}管理端</button>

@@ -220,7 +220,7 @@ window.addEventListener("keydown",e=>{
 });
 window.addEventListener("storage",e=>{
   if(e.key===key||e.key===null)readExternal();
-  if(e.key==="rui-pair-commerce-v1"&&ui.tab==="module")toast("门店记录已更新，刷新当前模块查看。");
+  if(e.key==="rui-pair-commerce-v1"&&ui.tab==="module"&&e.url!=="about:srcdoc")toast("门店记录已更新，刷新当前模块查看。");
 });
 window.addEventListener("hashchange",()=>{if(location.hash!==route())restoreRoute();});
 function checkDay(){

@@ -1,5 +1,11 @@
 /* The navigation condenses into a sidebar on tablets and a safe-area dock on phones. */
 .mobile-brand{display:none}
+.when small{white-space:nowrap;font-size:.81rem;letter-spacing:0}
+@media(min-width:561px){
+  .subhead h2{display:none}
+  .subhead p{margin:0}
+  .subhead{min-height:26px}
+}
 .agenda-list{container-type:inline-size}
 @container (max-width:523px){
   .agenda-list .appt-row,.detailed .appt-row{grid-template-columns:53px minmax(0,1fr) auto 14px;gap:10px}
@@ -139,7 +145,8 @@
 @media(max-width:560px){
   :root{--space:15px;--inset:14px}
   .toolbar-name h1{display:block;position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-  .mobile-brand{display:inline-flex;font-size:1.89rem;font-weight:750;letter-spacing:-.055em;background:transparent;color:#111319;min-width:43px;min-height:44px;margin-left:-1px;line-height:1.2}
+  .mobile-brand small{margin:4px 0 0 1px;font-size:.68rem;letter-spacing:0;font-weight:550;color:#54627a}
+  .mobile-brand{display:inline-flex;gap:3px;align-items:center;font-size:1.89rem;font-weight:750;letter-spacing:-.055em;background:transparent;color:#111319;min-width:43px;min-height:44px;margin-left:-1px;line-height:1.2}
   .demo-badge{display:none}
   .mode{border-radius:14px}
   .mode button{font-size:.89rem;padding:7px 11px;gap:4px;line-height:1.45}
@@ -229,6 +236,7 @@
 }
 @media(max-width:378px){
   :root{--inset:11px;--space:13px}
+  .mobile-brand small{display:none}
   .mode button{padding-inline:9px;font-size:.84rem}
   .mode{padding:3px}
   .mobile-brand{font-size:1.75rem}

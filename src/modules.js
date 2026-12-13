@@ -51,7 +51,7 @@ function frameContext(){
   const site="示例南塘店（门店）";
   return {
     route:ui.legacy,
-    visits:data.bookings.map(b=>{
+    visits:data.bookings.slice().reverse().map(b=>{
       const when=R.when(b),p=R.profile(data,b.uid);
       return {id:b.id,"客户姓名":p.name,"日期":when.slice(0,10),"时间":when.slice(11),"项目":b.project,"手机号":p.phone,"产康师":b.therapist,"所属门店":site,
         "状态":b.status==="已确认"?"已预约":b.status,"备注":b.status==="改期待确认"?"意向 "+b.intent:b.id};

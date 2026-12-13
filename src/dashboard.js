@@ -34,7 +34,7 @@ function agendaRows(list,all=false){
     const p=R.profile(data,b.uid);
     const date=R.when(b),change=b.status==="改期待确认";
     return `<button type="button" class="appt-row" ${action("booking:"+b.id)}>
-      <span class="when"><b>${date.slice(11)}</b>${all?`<small>${R.md(date)}</small>`:""}</span>
+      <span class="when"><b>${date.slice(11)}</b>${all?`<small aria-label="${R.md(date)}">${date.slice(5,10).replace("-","/")}</small>`:""}</span>
       <span class="name-unit">${avatar(p.idx,36)}<span><strong>${h(visibleName(p))}</strong><small class="compact-text">${h(b.project)}</small></span></span>
       <span class="appt-desc"><span>${h(b.project)}</span>${change&&all?`<small>申请改至 ${R.fmt(b.intent)}</small>`:""}</span>
       ${all?`<span class="clinician">${h(b.therapist)}</span>`:""}
@@ -42,12 +42,18 @@ function agendaRows(list,all=false){
     </button>`;
   }).join("")}</div>`;
 }
+// Keep remaining visits in chronological order. The full day is one click away.
+function priorityList(list,d){
+  const remaining=d===today?list.filter(b=>b.status!=="已到店"):[];
+  return (remaining.length?remaining:list).slice(0,6);
+}
 function agenda(){
   const d=ui.dates.agenda,list=agendaOn(d);
   const controls=`<div class="week-arrows">${ib("上一周","week:-1","left",16)}${btn("今天","today","text")}${ib("下一周","week:1","right",16)}</div>`;
-  const dates=`<span class="month">${R.md(d)}</span>`;
+  const next=list.filter(b=>b.status!=="已到店").length;
+  const dates=`<span class="month">${d===today&&next?"待到店 "+next+" 人":R.md(d)}</span>`;
   return `<section class="panel agenda"><div class="panel-head"><div class="agenda-heading"><h2>预约日程</h2>${dates}</div>${controls}</div>${weekStrip(d)}
-    ${agendaRows(list.slice(0,6))}
+    ${agendaRows(priorityList(list,d))}
     <div class="panel-link">${link(`查看当天全部预约（${list.length}）`,"book-filter:agenda")}</div></section>`;
 }
 function tasks(){
