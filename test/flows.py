@@ -275,7 +275,12 @@ def audio_flow(ctx,p):
     initial=len(person(p)["effective"])
     click(p,"course:breath");click(p,"play:breath")
     p.wait_for_function("document.querySelector('#audio')?.currentTime>.2")
-    click(p,"toggle-play")
+    click(p,"audio-mute")
+    assert p.locator("#audio").evaluate("a=>a.muted && !a.paused")
+    expect(p.locator('[data-act="audio-mute"]')).to_have_attribute("aria-pressed","true")
+    expect(p.locator("#state-text")).to_contain_text("已静音")
+    click(p,"audio-mute");click(p,"toggle-play")
+    assert p.locator("#audio").evaluate("a=>!a.muted&&a.paused")
     click(p,"seek:15");click(p,"seek:15");click(p,"seek:-15")
     assert 15<=p.locator("#audio").evaluate("el=>el.currentTime")<18
     p.locator("#scrub").evaluate("el=>{el.value=181;el.dispatchEvent(new Event('input'))}")
@@ -296,6 +301,41 @@ def audio_flow(ctx,p):
     assert p.locator(".patient-hero h2").inner_text()=="今日训练已完成"
     click(p,"nav:records")
     assert len(person(p)["feedback"])==2
+def player_failures(ctx,p):
+    # Simulate a missing recording, then let the user retry on the same sheet.
+    if BASE.startswith("file:///"):return
+    p.route("**/media/breath-guided-3.mp3",lambda r:r.fulfill(status=200,content_type="audio/mpeg",body=b""))
+    click(p,"mode:user")
+    before=len(person(p)["history"])
+    click(p,"course:breath");click(p,"play:breath")
+    expect(p.locator("#state-text")).to_contain_text("重试")
+    assert not person(p)["pause"]
+    assert len(person(p)["history"])==before
+    p.unroute("**/media/breath-guided-3.mp3")
+    click(p,"toggle-play")
+    p.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+    click(p,"toggle-play")
+    for time,phase in ((21,"吸气"),(28,"呼气"),(0,"准备")):
+        p.locator("#scrub").evaluate("(el,t)=>{el.value=t;el.dispatchEvent(new Event('input'))}",time)
+        expect(p.locator("#phase")).to_have_text(phase)
+    assert not person(p)["pause"]
+    click(p,"close")
+    assert len(person(p)["history"])==before
+def midnight(ctx,p):
+    import datetime
+    start=datetime.datetime.fromisoformat("2026-12-13T23:59:50+08:00")
+    p.clock.set_fixed_time(start)
+    p.reload(wait_until="load")
+    click(p,"about");click(p,"reset");save(p)
+    click(p,"mode:user")
+    expected=len(person(p)["history"])
+    click(p,"course:breath");click(p,"play:breath")
+    p.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+    p.clock.set_fixed_time(start+datetime.timedelta(seconds=20))
+    p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(p.locator("#audio")).to_have_count(0)
+    assert len(person(p)["history"])==expected
+    assert "12月14日" in p.locator(".dateline").inner_text()
 def library_flow(ctx,p):
     click(p,"nav:library");click(p,"library-type:视频")
     cards=p.locator('.story[data-act^="story:"]')
@@ -473,7 +513,7 @@ def pair_flow(ctx,p):
     expect(client.locator("#page")).to_have_attribute("data-page","today")
     p.locator("#exit").click()
     expect(p.locator("#page")).to_have_attribute("data-page","home")
-flows=[pair_flow,memory_only,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,library_flow,campaign_flow,two_tabs,mobile_flow,resilience]
+flows=[pair_flow,memory_only,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]
@@ -482,6 +522,7 @@ def run():
         for flow in flows:
             if len(sys.argv)>1 and flow.__name__ not in sys.argv[1:]:continue
             if flow==pair_flow and BASE.endswith("rui-demo.html"):continue
+            if flow==player_failures and BASE.startswith("file:///"):continue
             ctx=browser.new_context(viewport={"width":1366,"height":860},locale="zh-CN",timezone_id="Asia/Shanghai",reduced_motion="reduce")
             ctx.set_default_timeout(4800)
             p=ctx.new_page()

@@ -296,10 +296,11 @@ const RUI = (() => {
       }
       case "session":{
         own();guard(allowed(p,d) && p.daily.includes(a.course) && Object.hasOwn(courses,a.course),"方案状态已更新，无法记录本次训练。");
+        guard((!a.day||a.day===d)&&(!a.approval||a.approval===p.approval),"训练日期或批准版本已变化，请核对今日计划。");
         const max=courses[a.course].duration;
         guard(Number.isFinite(a.at) && a.at>=0 && a.at<=max+1,"播放进度无效。");
         const complete=a.ended===true && a.at>=max-1;
-        p.history.push({date:d,course:a.course,at:a.at,complete});
+        p.history.push({date:d,course:a.course,at:a.at,complete,approval:p.approval});
         if(completeDay(p,d) && !p.effective.includes(d))p.effective.push(d);
         message=complete?"本次训练完成":"本次进度已保留";note(message,courses[a.course].title);break;
       }

@@ -8,7 +8,7 @@ const ui={
   role:"admin",uid:"u-a",tab:"home",patient:false,compact:false,
   dates:{agenda:today,bookings:""},filters:{status:"",search:"",review:"",type:"",users:"",library:""},
   trend:7,back:null,expanded:false,libraryType:"全部",recordMonth:today.slice(0,7),
-  clinic:"南塘店", adminName:"宋知夏",legacy:"",modal:null
+  clinic:"南塘店", adminName:"宋知夏",legacy:"",modal:null,audioMuted:false
 };
 const actor=()=>({role:ui.patient?"patient":ui.role,uid:ui.patient?ui.uid:undefined});
 const me=()=>R.profile(data,ui.uid);
@@ -54,14 +54,14 @@ function hideSheet(){
   if($("sheet").open)$("sheet").close();
   $("sheet").replaceChildren();delete $("sheet").dataset.booking;delete $("sheet").dataset.content;ui.modal=null;
 }
-function sheet(title,body,{submit="",save=null,cls="",back="",danger=false,close=null}={}){
+function sheet(title,body,{submit="",save=null,cls="",back="",lead="",danger=false,close=null}={}){
   if(cleanup){const fn=cleanup;cleanup=null;fn();}
   const dialog=$("sheet");
   onsubmit=save;cleanup=close;ui.modal=title;
   dialog.className=cls;
   delete dialog.dataset.booking;delete dialog.dataset.content;
   dialog.innerHTML=`<form id="dialog-form">
-    <div class="sheet-top">${back?ib("返回",back,"left",20):'<span class="ib"></span>'}<h2 id="sheet-title">${h(title)}</h2>${ib("关闭","close","close",19,"round")}</div>
+    <div class="sheet-top">${back?ib("返回",back,"left",20):lead||'<span class="ib"></span>'}<h2 id="sheet-title">${h(title)}</h2>${ib("关闭","close","close",19,"round")}</div>
     <div class="sheet-inside">${body}</div><p id="form-error" role="alert"></p>
     ${submit?`<div class="sheet-bottom"><button class="btn ${danger?"danger":"primary"} wide" type="submit">${h(submit)}</button></div>`:""}</form>`;
   if(!dialog.open)dialog.showModal();
@@ -122,6 +122,12 @@ function filters(items,current,cmd){
 }
 function hint(text){return `<div class="fine">${h(text)}</div>`;}
 const asset=name=>MEDIA[name]||"media/"+name;
+function reloadMedia(element,file){
+  // A browser can reuse a failed empty media response. Ask the static server for a fresh copy.
+  const src=asset(file);
+  element.src=/^https?:$/.test(location.protocol)&&!src.startsWith("blob:")?src+"?retry="+Date.now():src;
+  element.load();
+}
 function searchInput(id,placeholder,value=""){
   return `<label class="search">${icon("search",18)}<input type="search" id="${id}" aria-label="${h(placeholder)}" placeholder="${h(placeholder)}" value="${h(value)}"></label>`;
 }

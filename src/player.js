@@ -12,7 +12,7 @@ function cueAt(cues,time){
 }
 function resumePoint(id){
   const last=me().history.findLast(e=>e.date===today&&e.course===id);
-  return last&&!last.complete&&last.at>1&&last.at<R.courses[id].duration-1?last.at:0;
+  return last&&(last.approval||1)===(me().approval||1)&&!last.complete&&last.at>1&&last.at<R.courses[id].duration-1?last.at:0;
 }
 function checkCourse(id){
   if(locked){toast(invalidData);return false;}
@@ -44,11 +44,11 @@ function stopMedia(){
 }
 function finishAudio(complete=false){
   if(!playing)return;
-  const {audio,id,started}=playing;
+  const {audio,id,started,day,approval}=playing;
   const at=audio.currentTime;
   stopMedia();
-  if(!started||at<.1)return;
-  const r=act({type:"session",course:id,at,ended:complete},{keep:true,silent:true});
+  if(!started||at<.1||day!==R.today())return;
+  const r=act({type:"session",course:id,at,day,approval,ended:complete},{keep:true,silent:true});
   if(r&&complete)feedback(id);
   else if(r)toast("本次进度已保留");
 }
@@ -71,7 +71,8 @@ function breathFlower(){
 }
 function beginAudio(id,restart=false){
   if(!checkCourse(id))return;
-  const c=R.courses[id],point=restart?0:resumePoint(id),cues=IMPORTED.cues[c.audio];
+  const c=R.courses[id],cues=IMPORTED.cues[c.audio];
+  let point=restart?0:resumePoint(id);
   sheet(c.title,`<div class="player">
     <p id="state-text" role="status">正在加载录音</p>
     <div class="bloom">${breathFlower()}<div><strong id="phase">准备</strong><span id="phase-time"></span></div></div>
@@ -83,10 +84,20 @@ function beginAudio(id,restart=false){
     <div class="form-pair">${btn("结束本次","close","soft") }${btn("身体不适","discomfort","danger","heart")}</div>
     ${btn("遇到技术问题","tech","subtle wide")}
     <p class="fine">演示支持快进，跳至结尾也计为完成。正式计时规则待机构确认。</p>
-    </div>`,{cls:"playing",close:()=>finishAudio(false)});
+    </div>`,{cls:"playing",lead:ib("录音静音","audio-mute","volume",22),close:()=>finishAudio(false)});
   const audio=$("audio"),scrub=$("scrub");
-  const player={audio,id,started:false,raf:0,idx:-1};
+  const player={audio,id,started:false,raf:0,idx:-1,day:today,approval:me().approval};
+  const flower=$("sheet").querySelector(".flower"),phaseTime=$("phase-time"),elapsed=$("elapsed");
+  const mute=$("sheet").querySelector('[data-act="audio-mute"]');
+  const reduce=()=>document.documentElement.classList.contains("fewer-effects");
   playing=player;
+  player.setMuted=muted=>{
+    ui.audioMuted=audio.muted=muted;
+    mute.innerHTML=icon(muted?"muted":"volume",22);
+    mute.title=muted?"取消录音静音":"将录音静音";
+    mute.setAttribute("aria-pressed",String(muted));
+    if(!audio.paused&&!audio.error)label(muted?"正在跟练 · 录音已静音":"正在跟练");
+  };
   function update(){
     if(playing!==player)return;
     const time=audio.currentTime,end=isFinite(audio.duration)?audio.duration:c.duration;
@@ -94,44 +105,61 @@ function beginAudio(id,restart=false){
     const progress=Math.min(1,Math.max(0,(time-start)/Math.max(.01,next-start)));
     const expand=(1-Math.cos(progress*Math.PI))*.5;
     const k=phase==="intro"?.56:phase==="hold"?1:["inhale","contract"].includes(phase)?.56+.44*expand:1-.44*expand;
-    $("sheet").style.setProperty("--breathe",String(k));
+    if(!reduce()&&k!==player.size){flower.style.setProperty("--breathe",k.toFixed(4));player.size=k;}
     if(player.idx!==idx){
       $("phase").textContent=phaseNames[phase];
       $("phase-caption").textContent=round?"第 "+round+" / "+cues.at(-1)[2]+" 轮":c.version+" · 跟随录音节奏";
       player.idx=idx;
     }
-    $("phase-time").textContent=Math.ceil(Math.max(0,next-time))+" 秒";
-    $("elapsed").textContent=R.clock(time);
-    if(!player.dragging)scrub.value=String(time);
-    scrub.style.setProperty("--progress",time/end*100+"%");
-    scrub.setAttribute("aria-valuetext",R.clock(time)+" / "+R.clock(end));
+    const left=Math.ceil(Math.max(0,next-time)),sec=Math.floor(time),tenths=Math.round(time*10);
+    if(player.left!==left){phaseTime.textContent=left+" 秒";player.left=left;}
+    if(player.sec!==sec||player.end!==end){
+      elapsed.textContent=R.clock(time);
+      scrub.setAttribute("aria-valuetext",R.clock(time)+" / "+R.clock(end));
+      player.sec=sec;player.end=end;
+    }
+    if(player.tenths!==tenths){
+      scrub.value=String(time);
+      scrub.style.setProperty("--progress",time/end*100+"%");player.tenths=tenths;
+    }
   }
-  function tick(){
-    if(playing!==player||audio.paused)return;
-    update();player.raf=requestAnimationFrame(tick);
+  function tick(frame){
+    player.raf=0;
+    if(playing!==player||audio.paused||reduce())return;
+    if(!player.last||frame-player.last>=30){update();player.last=frame;}
+    player.raf=requestAnimationFrame(tick);
   }
   const on=(event,fn)=>audio.addEventListener(event,()=>{if(playing===player)fn();});
   const label=text=>{if(playing===player)$("state-text").textContent=text;};
-  function transport(paused){
+  function transport(paused,retry=false){
     const control=$("sheet").querySelector('[data-act="toggle-play"]');
-    control.setAttribute("aria-label",paused?"继续播放":"暂停");control.title=control.getAttribute("aria-label");
+    control.setAttribute("aria-label",retry?"重试播放":paused?"继续播放":"暂停");control.title=control.getAttribute("aria-label");
     control.innerHTML=icon(paused?"play":"pause",31);
   }
   on("loadedmetadata",()=>{
     if(Number.isFinite(audio.duration)){scrub.max=String(audio.duration);$("total").textContent=R.clock(audio.duration);}
     if(point>0)audio.currentTime=point;update();
   });
-  on("playing",()=>{player.started=true;label("正在跟练");transport(false);cancelAnimationFrame(player.raf);tick();});
+  on("playing",()=>{player.started=true;label(audio.muted?"正在跟练 · 录音已静音":"正在跟练");transport(false);cancelAnimationFrame(player.raf);tick();});
   on("waiting",()=>label("正在缓冲"));
-  on("pause",()=>{cancelAnimationFrame(player.raf);label("已暂停");transport(true);update();});
-  on("seeked",update);on("timeupdate",update);
+  on("pause",()=>{
+    cancelAnimationFrame(player.raf);player.raf=0;
+    if(!audio.error){label("已暂停");transport(true);update();}
+  });
+  on("seeked",update);on("timeupdate",()=>{
+    update();if(!audio.paused&&!player.raf&&!reduce())tick();
+  });
   on("ended",()=>finishAudio(true));
-  on("error",()=>{label("音频暂时不可用，请检查文件或重试");transport(true);});
+  on("error",()=>{cancelAnimationFrame(player.raf);player.raf=0;label("录音暂时不可用，请点击播放重试");transport(true,true);});
   scrub.oninput=()=>{audio.currentTime=Number(scrub.value);update();};
   player.play=()=>{
     if(!checkCourse(id))return;
-    if(audio.error)audio.load();
+    if(audio.error){
+      point=audio.currentTime||point;
+      label("正在重新加载录音");
+      reloadMedia(audio,c.audio+".mp3");
+    }
     audio.play().catch(()=>{if(playing===player&&!audio.error){label("请点击播放继续");transport(true);}});
   };
-  update();player.play();
+  player.setMuted(ui.audioMuted);update();player.play();
 }

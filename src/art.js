@@ -9,6 +9,8 @@ const glyphs = {
   chart:'<path d="M4 20v-7m5.4 7V5m5.2 15V9M20 20V2.8" stroke-width="3.1"/>',
   bars:'<path d="M3 3v17h18M7 14l4-4 3 2 6-7"/>',
   play:'<path d="M7 5.5q0-2.6 2.3-1.2l10.5 6.4q2.1 1.3 0 2.6L9.3 19.7Q7 21.1 7 18.5Z" stroke="none" fill="currentColor"/>',
+  volume:'<path d="M3 9h4l5-4v14l-5-4H3ZM15.5 8.6q3.6 3.4 0 6.8M18.6 5.5q6.4 6.5 0 13"/>',
+  muted:'<path d="M3 9h4l5-4v14l-5-4H3ZM16 9.5l5 5m0-5-5 5"/>',
   pause:'<path d="M8 5v14M16 5v14" stroke-width="4.7"/>',
   video:'<rect x="2.7" y="4.5" width="18.6" height="15" rx="4"/><path d="M10 9l5 3-5 3Z" fill="currentColor" stroke-width="1.3"/>',
   book:'<path d="M12 6C9.5 4 5 4 2 5.5v14c3-1.5 7-1.5 10 .2 3-1.7 7-1.7 10-.2v-14C19 4 14.5 4 12 6Zm0 0v13"/>',

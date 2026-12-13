@@ -202,9 +202,11 @@ function handle(cmd){
     case "discomfort":case "tech":if(playing)hideSheet();return reportSheet(code==="discomfort");
     case "course":return courseDetail(arg);
     case "play":case "restart":return beginAudio(arg,code==="restart");
-    case "toggle-play":if(playing)playing.audio.paused?playing.play():playing.audio.pause();return;
+    case "toggle-play":if(playing)playing.audio.paused||playing.audio.error?playing.play():playing.audio.pause();return;
+    case "audio-mute":if(playing)playing.setMuted(!playing.audio.muted);return;
     case "seek":if(playing){
       const {audio,id}=playing;
+      if(audio.error||!audio.readyState)return;
       audio.currentTime=Math.min(audio.duration||R.courses[id].duration,Math.max(0,audio.currentTime+Number(arg)));
     }return;
     case "feedback":{const [course,feel]=arg.split("|");return act({type:"feedback",course,feel});}
@@ -254,6 +256,7 @@ window.addEventListener("hashchange",()=>{if(location.hash!==route())restoreRout
 function checkDay(){
   const next=R.today();
   if(next!==today){
+    if(playing)stopMedia();
     hideSheet();today=next;ui.dates.agenda=today;ui.recordMonth=today.slice(0,7);
     render();toast("已切换至新的一天，日期按北京时间计算。");
   }

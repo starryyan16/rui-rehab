@@ -190,3 +190,12 @@ test("多个未解决上报须全部查看后再签署，技术反馈另行处�
   assert.equal(s.reports[1].reviewed,d);
   assert.ok(R.profile(s,"u-c").pause);
 });
+test("隔日和旧批准版本的播放不能计入新计划",()=>{
+  const s=start(),a={type:"session",course:"breath",at:918,ended:true};
+  for(const change of [{day:R.day(d,-1)},{approval:9}]){
+    assert.throws(()=>apply(s,{...a,...change}),/已变化/);
+  }
+  const saved=apply(s,{...a,day:d,approval:1});
+  assert.equal(saved.users[0].history.at(-1).approval,1);
+  assert.ok(R.finished(saved.users[0],d,"breath"));
+});
