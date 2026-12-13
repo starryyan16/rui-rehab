@@ -21,19 +21,20 @@ struct Scene {
     }
 }
 let scenes=[
-    Scene(5,"双端联动",["从门店预约","到居家跟练"],["在管理端和用户端，","查看同一份虚构档案。"],"office","client"),
-    Scene(6,"预约到店",["用户选时间","前台确认"],["先提交意向时间，","确认后双方同步看到结果。"],"intent","confirmed"),
+    Scene(4,"双端联动",["从门店预约","到居家跟练"],["在管理端和用户端，","查看同一份虚构档案。"],"office","client"),
+    Scene(5,"预约到店",["用户选时间","前台确认"],["先提交意向时间，","确认后双方同步看到结果。"],"intent","confirmed"),
     Scene(5,"预约日历",["按治疗师","查看日程"],["点选空位即可登记。","改期确认前保留原时段。"],"schedule-phone","schedule-phone","schedule-wide"),
-    Scene(6,"安全建档",["完成建档","等待专业审核"],["核对授权和问答，","专业人员批准后才可跟练。"],"health","approval"),
-    Scene(6,"AI 安排",["选方便的时段","预览本周计划"],["本地规则只分配时段，","保留课程、时长和休息日。"],"preferences","plan"),
+    Scene(5,"到店开单",["登记到店","核对订单"],["自动带入用户和预约项目。","演示金额自行填写，不会扣款。"],"billing-draft","billing-order"),
+    Scene(5,"安全建档",["完成建档","等待专业审核"],["核对授权和问答，","专业人员批准后才可跟练。"],"health","approval"),
+    Scene(5,"AI 安排",["选方便的时段","预览本周计划"],["本地规则只分配时段，","保留课程、时长和休息日。"],"preferences","plan"),
     Scene(7,"录音跟练",["跟随录音","看清当前进度"],["动作提示与录音同步。","支持暂停和前后跳转 15 秒。"],"breath","feedback"),
     Scene(5,"持续记录",["记录感受","按天回顾"],["本演示可快进到结尾。","两节均完成才计为有效日。"],"feedback","record"),
-    Scene(6,"专业复核",["身体不适","上报即暂停"],["恢复训练需要专业复核。","技术反馈不触发暂停。"],"paused","review"),
+    Scene(5,"专业复核",["身体不适","上报即暂停"],["恢复训练需要专业复核。","技术反馈不触发暂停。"],"paused","review"),
     Scene(5,"科普与活动",["看科普","预约到店"],["可从科普或活动进入预约。","打卡和有效训练分别记录。"],"orientation","reward"),
     Scene(5,"门店管理",["56 个入口","78 个页签"],["查看收银、库存和排班。","在演示页顶部切换体验场景。"],"apps-phone","apps-phone","apps-wide")
 ]
 let mobileTitles=[
-    "从门店预约到居家跟练","用户选时间，前台确认","按治疗师查看预约日历","建档后，等待专业审核",
+    "从门店预约到居家跟练","用户选时间，前台确认","按治疗师查看预约日历","从到店登记到订单审核","建档后，等待专业审核",
     "选择时段，预览本周计划","跟随录音，查看当前进度","记录感受，按天回顾","上报身体不适，暂停训练",
     "看完科普，预约到店","56 个管理入口，78 个页签"
 ]
@@ -43,7 +44,7 @@ let fm=FileManager.default
 let root=URL(fileURLWithPath:fm.currentDirectoryPath,isDirectory:true)
 let source=root.appendingPathComponent("review/tour",isDirectory:true)
 let check=root.appendingPathComponent("review/tour-check",isDirectory:true)
-let target=root.appendingPathComponent("delivery",isDirectory:true)
+let target=root.appendingPathComponent(CommandLine.arguments.contains("--stage") ? "review/film-candidate" : "delivery",isDirectory:true)
 let space=CGColorSpace(name:CGColorSpace.sRGB)!
 let flags=CGBitmapInfo.byteOrder32Little.rawValue|CGImageAlphaInfo.premultipliedFirst.rawValue
 func color(_ rgb:Int,_ opacity:Double=1)->NSColor{
@@ -109,7 +110,7 @@ final class Film {
         cache[resolved]=image
         return image
     }
-    func screen(_ name:String,_ rect:CGRect,_ radius:Double,_ t:Double,_ c:CGContext){
+    func screen(_ name:String,_ rect:CGRect,_ radius:Double,_ t:Double,_ c:CGContext,next:String?=nil,slide:Double=0){
         let image=shot(name,t)
         precondition(abs(image.size.width/image.size.height-rect.width/rect.height)<0.01,"Unexpected screenshot dimensions "+name)
         let outside=rect.insetBy(dx:-6,dy:-6)
@@ -120,7 +121,13 @@ final class Film {
         c.saveGState()
         let border=NSBezierPath(roundedRect:rect,xRadius:radius,yRadius:radius)
         border.addClip()
-        draw(image,rect)
+        if let next=next, slide>0 {
+            let following=shot(next,t)
+            precondition(abs(following.size.width/following.size.height-rect.width/rect.height)<0.01)
+            let offset=(slide*rect.width).rounded()
+            if offset<rect.width {draw(image,rect.offsetBy(dx:-offset,dy:0))}
+            draw(following,rect.offsetBy(dx:rect.width-offset,dy:0))
+        }else{draw(image,rect)}
         c.restoreGState()
         color(0x213667,0.11).setStroke();border.lineWidth=1.4;border.stroke()
     }
@@ -152,7 +159,7 @@ final class Film {
         }
         let duration=Double(scene.time),fraction=max(0,min(1,t/duration))
         for k in 0..<scenes.count{
-            let len=portrait ? 41.0:44.0
+            let len=((portrait ? 492.0:521.0)-Double(scenes.count-1)*9)/Double(scenes.count)
             let bar=CGRect(x:(portrait ? 492:x)+Double(k)*(len+9),y:portrait ? 1836:836,width:len,height:8)
             tile(bar,4,color(0xcad9ef))
             let amount=k<i ? 1.0:k==i ? fraction:0
@@ -162,13 +169,7 @@ final class Film {
             let single=scene.first==scene.second||scene.first=="breath"
             let switchToSecond=single ? 0:smooth((t-duration/2+0.16)/0.32)
             let rect=CGRect(x:244,y:468+rise,width:592,height:592*844/390)
-            screen(switchToSecond>=1 ? scene.second:scene.first,rect,50,t,c)
-            if switchToSecond>0 && switchToSecond<1 {
-                c.saveGState()
-                NSBezierPath(roundedRect:rect,xRadius:50,yRadius:50).addClip()
-                draw(shot(scene.second,t),rect,switchToSecond)
-                c.restoreGState()
-            }
+            screen(scene.first,rect,50,t,c,next:scene.second,slide:switchToSecond)
         }else if let wide=scene.desktop{
             let width=1090.0
             let rect=CGRect(x:732,y:118+rise,width:width,height:width*790/1020)
@@ -198,13 +199,13 @@ final class Film {
     }
     func proof(){
         let thumbW=portrait ? 300:640, thumbH=portrait ? 533:360
-        let columns=portrait ? 5:2,rows=(scenes.count+columns-1)/columns
+        let columns=portrait ? 4:2,rows=(scenes.count+columns-1)/columns
         let collage=bitmap(thumbW*columns,thumbH*rows)
         var start=0
         for i in 0..<scenes.count{
             autoreleasepool{
                 let c=bitmap(w,h)
-                render((start+2)*fps,c)
+                render(start*fps + min(fps*2,scenes[i].time*fps/2 - fps/2),c)
                 let picture=c.makeImage()!
                 write(picture,to:check.appendingPathComponent("\(tag)-\(i).png"))
                 withCanvas(collage,thumbH*rows){
@@ -272,6 +273,7 @@ final class Film {
 }
 try fm.createDirectory(at:check,withIntermediateDirectories:true)
 try fm.createDirectory(at:target,withIntermediateDirectories:true)
+precondition(scenes.count==mobileTitles.count && scenes.count==11 && total==56)
 for format in [false,true]{
     let film=Film(format)
     if CommandLine.arguments.contains("--export"){try film.export()}else{film.proof()}

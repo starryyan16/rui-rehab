@@ -49,7 +49,8 @@ import CoreVideo
         print("PASS",path,width,height,duration.seconds,"seconds",count,"decoded frames, minimum luma range",minContrast)
     }
     static func main()async throws{
-        try await verify("delivery/rui-preview.mp4",width:1920,height:1080)
-        try await verify("delivery/rui-preview-mobile.mp4",width:1080,height:1920)
+        let folder=CommandLine.arguments.contains("--stage") ? "review/film-candidate/" : "delivery/"
+        try await verify(folder+"rui-preview.mp4",width:1920,height:1080)
+        try await verify(folder+"rui-preview-mobile.mp4",width:1080,height:1920)
     }
 }
