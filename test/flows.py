@@ -239,7 +239,7 @@ def safety_flow(ctx,p):
     techid=snapshot(p)["reports"][0]["id"]
     click(p,"close")
     click(p,"course:breath");click(p,"play:breath")
-    p.wait_for_function("document.querySelector('#audio')?.currentTime>.25")
+    p.wait_for_function("()=>document.querySelector('#audio')?.currentTime>.25")
     click(p,"discomfort")
     assert not p.locator("#audio").count()
     save(p);assert subject(p)=="训练已暂停" and person(p)["pause"]
@@ -386,7 +386,7 @@ def audio_flow(ctx,p):
     click(p,"mode:user")
     initial=len(person(p)["effective"])
     click(p,"course:breath");click(p,"play:breath")
-    p.wait_for_function("document.querySelector('#audio')?.currentTime>.2")
+    p.wait_for_function("()=>document.querySelector('#audio')?.currentTime>.2")
     click(p,"audio-mute")
     assert p.locator("#audio").evaluate("a=>a.muted && !a.paused")
     expect(p.locator('[data-act="audio-mute"]')).to_have_attribute("aria-pressed","true")
@@ -396,16 +396,16 @@ def audio_flow(ctx,p):
     click(p,"seek:15");click(p,"seek:15");click(p,"seek:-15")
     assert 15<=p.locator("#audio").evaluate("el=>el.currentTime")<18
     p.locator("#scrub").evaluate("el=>{el.value=181;el.dispatchEvent(new Event('input'))}")
-    p.wait_for_function("document.querySelector('#elapsed').textContent==='03:01'")
+    p.wait_for_function("()=>document.querySelector('#elapsed').textContent==='03:01'")
     click(p,"close")
     assert 180<=person(p)["history"][-1]["at"]<182
     click(p,"course:breath");assert "03:01" in p.locator("#sheet").inner_text()
     click(p,"play:breath")
-    p.wait_for_function("document.getElementById('audio').currentTime>181")
+    p.wait_for_function("()=>document.getElementById('audio').currentTime>181")
     for idx,key in enumerate(["breath","slow5"]):
         if idx:
             click(p,"course:"+key);click(p,"play:"+key)
-            p.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+            p.wait_for_function("()=>document.querySelector('#audio')?.currentTime>.1")
         p.locator("#audio").evaluate("el=>{el.currentTime=el.duration-.4}")
         p.get_by_text("本次训练完成",exact=True).wait_for()
         click(p,"feedback:"+key+"|刚好")
@@ -424,9 +424,9 @@ def recover_audio(ctx,p):
     click(p,"mode:user")
     before=person(p)
     click(p,"course:breath");click(p,"play:breath")
-    p.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+    p.wait_for_function("()=>document.querySelector('#audio')?.currentTime>.1")
     p.locator("#audio").evaluate("a=>{a.currentTime=133;a.pause()}")
-    p.wait_for_function("JSON.parse(sessionStorage.getItem('rui-playback-position-v1'))?.at>=133")
+    p.wait_for_function("()=>JSON.parse(sessionStorage.getItem('rui-playback-position-v1'))?.at>=133")
     assert person(p)["effective"]==before["effective"] and person(p)["history"]==before["history"]
     # Emulate a tab discard without the usual orderly pagehide cleanup.
     p.evaluate("sessionStorage.setItem('simulateDropOnce','yes')")
@@ -440,7 +440,7 @@ def recover_audio(ctx,p):
     click(p,"close");choose(p,"u-d");click(p,"course:breath")
     assert not p.locator('[data-act="restart:breath"]').count()
     click(p,"close");choose(p,"u-a");click(p,"course:breath");click(p,"play:breath")
-    p.wait_for_function("document.querySelector('#audio')?.currentTime>133.05")
+    p.wait_for_function("()=>document.querySelector('#audio')?.currentTime>133.05")
     click(p,"close")
     assert len(person(p)["history"])==len(before["history"])+1
     assert not person(p)["history"][-1]["complete"]
@@ -460,7 +460,7 @@ def player_failures(ctx,p):
     assert len(person(p)["history"])==before
     p.unroute("**/media/breath-guided-3.mp3")
     click(p,"toggle-play")
-    p.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+    p.wait_for_function("()=>document.querySelector('#audio')?.currentTime>.1")
     click(p,"toggle-play")
     for time,phase in ((21,"吸气"),(28,"呼气"),(0,"准备")):
         p.locator("#scrub").evaluate("(el,t)=>{el.value=t;el.dispatchEvent(new Event('input'))}",time)
@@ -473,7 +473,7 @@ def player_failures(ctx,p):
     expect(p.locator("#video-error")).to_contain_text("重试")
     p.unroute("**/media/assessment.mp4")
     click(p,"clip-retry")
-    p.wait_for_function("document.querySelector('#clip').duration>18")
+    p.wait_for_function("()=>document.querySelector('#clip').duration>18")
     assert not p.locator("#video-error").is_visible()
 def midnight(ctx,p):
     import datetime
@@ -484,7 +484,7 @@ def midnight(ctx,p):
     click(p,"mode:user")
     expected=len(person(p)["history"])
     click(p,"course:breath");click(p,"play:breath")
-    p.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+    p.wait_for_function("()=>document.querySelector('#audio')?.currentTime>.1")
     p.clock.set_fixed_time(start+datetime.timedelta(seconds=20))
     p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     expect(p.locator("#audio")).to_have_count(0)
@@ -504,12 +504,12 @@ def library_flow(ctx,p):
     for i,item in enumerate(ids):
         click(p,"story:"+item)
         v=p.locator("#clip")
-        p.wait_for_function("document.querySelector('#clip').readyState>=1")
+        p.wait_for_function("()=>document.querySelector('#clip').readyState>=1")
         dur=v.evaluate("v=>v.duration")
         assert dur>4
         print("播放",item,round(dur,2),"秒")
         v.evaluate("async v=>{await v.play();v.currentTime=4;}")
-        p.wait_for_function("document.querySelector('#clip').currentTime>4.12")
+        p.wait_for_function("()=>document.querySelector('#clip').currentTime>4.12")
         v.evaluate("v=>v.pause()")
         v.screenshot(path=OUT/("clip-"+str(i)+".png"))
         if item=="assessment-video":
@@ -529,16 +529,16 @@ def library_flow(ctx,p):
     expect(p.locator("#stories")).to_contain_text("未找到相关科普")
     p.locator("#library-query").fill("")
     click(p,"story:assessment-video")
-    p.wait_for_function("document.querySelector('#clip').currentTime>=14")
+    p.wait_for_function("()=>document.querySelector('#clip').currentTime>=14")
     click(p,"clip-replay")
-    p.wait_for_function("document.querySelector('#clip').currentTime<1&&document.querySelector('#clip').currentTime>.05")
+    p.wait_for_function("()=>document.querySelector('#clip').currentTime<1&&document.querySelector('#clip').currentTime>.05")
     p.locator("#clip").evaluate("v=>{v.currentTime=v.duration-.24}")
     expect(p.locator("#clip-state")).to_contain_text("已看完")
     click(p,"close")
     assert p.locator("#stories .content-item").count()==3
     click(p,"library-type:全部")
     expect(p.locator('[data-act="story:assessment-video"]')).to_contain_text("已看完")
-    click(p,"story:"+ids[0]);p.wait_for_function("document.querySelector('#clip').currentTime>=4")
+    click(p,"story:"+ids[0]);p.wait_for_function("()=>document.querySelector('#clip').currentTime>=4")
     click(p,"from-story:"+ids[0])
     click(p,"pick-time:14:30");field(p,"contact").check();save(p)
     assert snapshot(p)["bookings"][-1]["source"]=="科普预约"
@@ -578,7 +578,7 @@ def two_tabs(ctx,p):
     second.on("pageerror",lambda err:errors.append(str(err)))
     second.goto(BASE+"#user/today",wait_until="domcontentloaded")
     id=start_book(second)
-    p.wait_for_function('JSON.parse(localStorage.getItem("rui-pair-demo-v1")).bookings.length===21')
+    p.wait_for_function('()=>JSON.parse(localStorage.getItem("rui-pair-demo-v1")).bookings.length===21')
     expect(p.locator(".stats strong").nth(2)).to_have_text("5")
     click(p,"book-filter:pending");click(p,"booking:"+id);click(p,"confirm:"+id);save(p)
     expect(second.locator("#sheet")).to_be_visible()
@@ -586,7 +586,7 @@ def two_tabs(ctx,p):
     assert visit(second,id)["status"]=="已确认"
     click(second,"close")
     click(second,"nav:today");click(second,"course:breath");click(second,"play:breath")
-    second.wait_for_function("document.querySelector('#audio')?.currentTime>.2")
+    second.wait_for_function("()=>document.querySelector('#audio')?.currentTime>.2")
     click(p,"close")
     click(p,"nav:library");click(p,"publish:assessment-article");save(p)
     second.wait_for_timeout(120)
@@ -651,7 +651,7 @@ def mobile_flow(ctx,p):
     assert p.locator("#dock").is_visible()
     click(p,"nav:mine");click(p,"nav:records")
     click(p,"nav:today");click(p,"course:breath");click(p,"play:breath")
-    p.wait_for_function("document.querySelector('#audio')?.currentTime>.15")
+    p.wait_for_function("()=>document.querySelector('#audio')?.currentTime>.15")
     click(p,"tech");save(p)
     assert not person(p)["pause"]
     click(p,"close");click(p,"mode:admin")
@@ -752,13 +752,13 @@ def portable_pair(ctx,p):
     snap(p,"offline-pair-confirmed")
     outer.locator("#scenario").select_option("content")
     click(client,"story:assessment-video")
-    client.wait_for_function("document.querySelector('#clip')?.duration>18")
+    client.wait_for_function("()=>document.querySelector('#clip')?.duration>18")
     assert client.locator("#clip").evaluate("el=>el.src.startsWith('blob:')")
     click(client,"close")
     outer.locator("#scenario").select_option("training")
     expect(client.locator("#sheet-title")).to_have_text("AI 安排")
     click(client,"close");click(client,"course:breath");click(client,"play:breath")
-    client.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+    client.wait_for_function("()=>document.querySelector('#audio')?.currentTime>.1")
     assert client.locator("#audio").evaluate("el=>el.src.startsWith('blob:')")
     click(client,"close")
     outer.locator("#exit").click()
@@ -793,7 +793,7 @@ def guided_pair(ctx,p):
     expect(staff.locator("#sheet")).to_contain_text("08:00、20:30")
     expect(p.locator("#hint")).to_contain_text("安排已采用")
     click(client,"course:breath");click(client,"play:breath")
-    client.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+    client.wait_for_function("()=>document.querySelector('#audio')?.currentTime>.1")
     client.locator("#audio").evaluate("el=>{el.currentTime=el.duration-.3}")
     expect(client.locator("#sheet-title")).to_have_text("本次训练完成")
     expect(staff.locator("#sheet")).to_contain_text("1 / 2 节")
