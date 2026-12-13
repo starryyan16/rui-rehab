@@ -77,8 +77,13 @@ def run():
                 expect(p.locator("#sheet")).to_contain_text("12.56")
                 scan(p,str(width)+" 已开单预约",report)
                 click(p,"order-visit:"+code)
-                expect(f.locator("tbody")).to_contain_text(code)
+                expect(f.locator(".arrival-checkout")).to_contain_text(code)
                 check_frame("已关联订单")
+                f.locator('[data-action^="module-transition:"]').click()
+                check_frame("审核前确认")
+                f.locator('#dialog button[type=submit]').click()
+                expect(f.locator(".arrival-checkout")).to_contain_text("已审核")
+                check_frame("已审核订单")
             midlist=["0:收银开单","0:商品入库","0:员工排班","0:客户列表","0:系统设置","1:员工管理","0:经营数据","1:企业信息","1:权限角色"]
             if "--all" in sys.argv:
                 midlist=p.evaluate("""window.RUI_MENUS.flatMap((groups,side)=>groups.flatMap(g=>(g.children.length?g.children:[g]).map(m=>side+":"+m.name)))""")

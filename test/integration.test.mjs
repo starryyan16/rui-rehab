@@ -145,3 +145,10 @@ test("关联订单和普通开单隔离，精确记录数量和分，明细可�
   assert.equal(ordinary.cashierDraft,"cashier-draft");
   assert.ok(!Object.hasOwn(ordinary.cashierOrderInfo(items,{id:visit.clientId}),"预约编号"));
 });
+test("无 HTTPS 的预览和重复随机尾号不会产生重复的本地订单编号",async()=>{
+  const ctx={window:{__RUI_FRAME__:{visits:[]}}, currentRecords:()=>[{"订单编号":"YD-ABCD1234"},{"订单编号":"YD-ABCD1234-2"}]};
+  const code=vm.runInNewContext(await read("src/visit-cashier.js")+";nextOrderCode",ctx);
+  assert.equal(code("1924765342124-abCd1234"),"YD-ABCD1234-3");
+  assert.equal(code("1924765342125-efgh1234"),"YD-EFGH1234");
+  assert.match(modules,/const dayFormat = new Intl.DateTimeFormat\("sv-SE",\{timeZone:"Asia\/Shanghai"\}\)/);
+});

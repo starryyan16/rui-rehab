@@ -69,6 +69,31 @@ struct CheckError: Error, CustomStringConvertible {
         """
         _ = try await view.evaluateJavaScript(js)
     }
+    func checkBilling(in shell:String) async throws {
+        let staff = shell + ".frames['rui-demo-admin']"
+        let user = shell + ".frames['rui-demo-user']"
+        let checkout = staff + ".document.getElementById('module-frame')?.contentWindow"
+        try await action("el('#scenario').value='billing';el('#scenario').dispatchEvent(new Event('change'))",context:shell)
+        try await check("!!el('[data-act=\"arrive:AP-1008\"]')", context:staff)
+        try await action("trigger('arrive:AP-1008')",context:staff)
+        try await check("el('#sheet .chip')?.textContent==='已到店'",context:user)
+        try await check("!el('[data-act^=\"checkout-visit:\"]')",context:user)
+        try await action("trigger('checkout-visit:AP-1008')",context:staff)
+        try await check("el('.arrival-checkout')?.textContent.includes('林小禾')",context:checkout)
+        try await action("el('[data-action=\"cashier-add\"]').click()",context:checkout)
+        try await check("el('[name=品项名称]')?.value==='骨盆矫正'&&el('[name=price]').value===''",context:checkout)
+        try await action("el('[name=price]').value='35.27';el('#dialog button[type=submit]').click()",context:checkout)
+        try await check("!el('#dialog[open]')&&el('.cashier-totals')?.textContent.includes('35.27')",context:checkout)
+        try await action("el('[data-action=\"cashier-checkout\"]').click();el('#dialog button[type=submit]').click()",context:checkout)
+        try await check("el('.arrival-receipt')?.textContent.includes('35.27')",context:checkout)
+        try await action("el('[data-action=\"module-order:AP-1008\"]').click()",context:checkout)
+        try await check("!!el('[data-action^=\"module-transition:\"]')",context:checkout)
+        try await action("el('[data-action^=\"module-transition:\"]').click();el('#dialog button[type=submit]').click()",context:checkout)
+        try await check("el('.arrival-checkout')?.textContent.includes('已审核')",context:checkout)
+        try await check("el('#hint').textContent.includes('已审核')",context:shell)
+        try await check("!el('#sheet').textContent.includes('35.27')",context:user)
+        print("PASS WebKit attendance, linked checkout, receipt and simulated approval")
+    }
     func open(_ file: String) async throws {
         navError=nil
         view.load(URLRequest(url: URL(string:base+file)!))
@@ -112,7 +137,12 @@ struct CheckError: Error, CustomStringConvertible {
         try await check("!el('[data-act=\"course:breath\"]')&&el('#page').textContent.includes('暂停')")
         try await action("trigger('safety');trigger('cross-review:u-a');trigger('switch-pro:u-a')")
         try await check("!!el('#sheet input[name=signed]')")
+        try await action("el('[name=signed]').click();el('[name=memo]').value='示例文字';el('[name=memo]').dispatchEvent(new Event('input'))")
+        try await check("!el('input[name=signed]').checked")
         try await action("el('[name=decision]').value='continue';el('[name=signed]').click();save();trigger('mode:user')")
+        try await action("trigger('safety')")
+        try await check("!!el('.signoffs')&&!el('#sheet').textContent.includes('示例文字')")
+        try await action("trigger('close')")
         try await check("el('#page').dataset.page==='today'&&!!el('[data-act=\"course:breath\"]')")
         try await check("w.errors.length===0")
         print("PASS WebKit 390 px home, patient, playback and seek in 4 videos and 2 recordings, technical feedback, pause and simulated professional review")
@@ -128,6 +158,7 @@ struct CheckError: Error, CustomStringConvertible {
         try await check("!!el('[data-act=\"booking:AP-1021\"]')",context:admin)
         try await action("trigger('booking:AP-1021');trigger('confirm:AP-1021');save()",context:admin)
         try await check("el('#sheet .chip')?.textContent==='已确认'",context:patient)
+        try await checkBilling(in:"window")
         for frame in [admin,patient,"window"] {try await check("w.errors.length===0",context:frame)}
         print("PASS WebKit 1440 px dual panes, submit, confirm and synchronized UI")
         if FileManager.default.fileExists(atPath:bundled.path) {
@@ -136,6 +167,7 @@ struct CheckError: Error, CustomStringConvertible {
             let shell="window.document.getElementById('offline-pair').contentWindow"
             let client=shell+".frames['rui-demo-user']"
             try await check("el('#page')?.dataset.page==='today'&&w.errors.length===0",context:client)
+            try await checkBilling(in:shell)
             try await action("el('#scenario').value='content';el('#scenario').dispatchEvent(new Event('change'))",context:shell)
             try await check("el('#page')?.dataset.page==='library'",context:client)
             try await action("trigger('story:assessment-video');const v=el('#clip');v.muted=true;v.play().catch(err=>w.clipError=err.toString())",context:client)

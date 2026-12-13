@@ -667,6 +667,8 @@ def check_billing(ctx,p,outer,staff,client):
     snap(p,"paired-billing")
     f.locator('[data-action="module-order:AP-1008"]').click()
     f.locator('[data-action^="module-transition:"]').click()
+    expect(f.locator("#dialog")).to_contain_text("31.28")
+    f.locator("#dialog button[type=submit]").click()
     expect(outer.locator("#hint")).to_contain_text("订单已审核")
     f.locator('[data-action="module-visit:AP-1008"]').click()
     expect(staff.locator("#sheet")).to_contain_text("已审核")

@@ -1,6 +1,12 @@
 // Keep the historic management snapshot intact. Missing or ambiguous hooks stop the build.
 export function connectArrivals(js, helper, replaceOne) {
   const hooks = [
+    ['const dayFormat = new Intl.DateTimeFormat("sv-SE");','const dayFormat = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai"});'],
+    ['const result = matchingRecords(spec, source);', `const result = matchingRecords(spec, source);
+  if (active.id==="0:订单管理" && cashierVisit && moduleFilters["预约编号"]===cashierVisit.id &&
+      result.length===1 && result[0].id===cashierVisitOrder()?.id) return arrivalHeading(true);`],
+    ['if (!spec.effects) return transitionRecords(spec, [row], transition[1]);', `if (active.id==="0:订单管理") return confirmOrderReview(spec,row,transition[1]);
+  if (!spec.effects) return transitionRecords(spec, [row], transition[1]);`],
     ['function selectedClient() {', helper + '\nfunction selectedClient() {\n' +
       '  if (cashierVisit) return currentRecords("0:客户列表", "").find(row => row.id === cashierVisit.clientId);'],
     ['const result = { ...row };', 'const result = { ...row };\n    refreshLinkedClient(sourceId, result);'],
@@ -30,7 +36,7 @@ if (storageWarning)`],
     ['state.records["cashier-draft"] = rows("cashier-draft").filter', 'state.records[cashierDraft] = rows(cashierDraft).filter'],
     ['const items = rows("cashier-draft");', 'const items = rows(cashierDraft);'],
     ['if (!Number.isSafeInteger(total) || !Number.isSafeInteger(cumulative)) {', 'if (!validCashierAmount(total, cumulative)) {'],
-    ['id, "订单编号": "YD-" + id.slice(0, 8),', 'id, ...cashierOrderInfo(items,client), "订单编号": "YD-" + id.slice(0, 8),'],
+    ['id, "订单编号": "YD-" + id.slice(0, 8),', 'id, ...cashierOrderInfo(items,client), "订单编号": nextOrderCode(id),'],
     ['"到店次数": numeric(client["到店次数"]) + 1,', '"到店次数": numeric(client["到店次数"]) + (client.id.startsWith("linked-") ? 0 : 1),'],
     ['state.records["cashier-draft"] = [];\n        state.cashierCustomer = ""; state.cashierCustomerId = "";', `delete state.records[cashierDraft];
         if(!cashierVisit){state.cashierCustomer = ""; state.cashierCustomerId = "";}`],
