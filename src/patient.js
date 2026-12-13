@@ -80,7 +80,7 @@ function aiSheet(slots,minutes){
     ${select("每次方便的时间","minutes",[15,20,30,45,60].map(n=>[String(n),n+" 分钟"]),String(minutes||prev?.minutes||30))}
     ${hint("生成后，你可以先查看本周安排，再决定是否采用。")}
     ${prev?btn("一周回顾","weekly-review","soft wide","chart"):""}
-  </div>`,{submit:"生成本周安排",save:f=>previewPlan(f.getAll("slot"),Number(f.get("minutes")))});
+  </div>`,{observe:s=>[formSubject(s,p.id),R.profile(s,p.id)?.plans],submit:"生成本周安排",save:f=>previewPlan(f.getAll("slot"),Number(f.get("minutes")))});
 }
 function previewPlan(slots,minutes){
   const p=me(),prev=R.scheduleAt(p,today);
@@ -97,7 +97,7 @@ function previewPlan(slots,minutes){
     ${prev?notice("对比 v1."+prev.version+"，"+R.difference(prev,plan)):""}
     ${scheduleChecks(p,plan)}
     ${btn("修改时段","ai-again:"+slots.join(",")+"|"+minutes,"soft wide")}</div>`,
-    {submit:tooLong?"":"采用安排",save:tooLong?null:()=>act({type:"plan",slots,minutes})});
+    {observe:s=>[formSubject(s,p.id),R.profile(s,p.id)?.plans],submit:tooLong?"":"采用安排",save:tooLong?null:()=>act({type:"plan",slots,minutes})});
 }
 function calendarView(p){
   const m=ui.recordMonth+"-01",count=new Date(Date.UTC(Number(m.slice(0,4)),Number(m.slice(5,7)),0)).getUTCDate();

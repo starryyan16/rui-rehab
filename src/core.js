@@ -36,7 +36,7 @@ const kv=items=>`<dl class="kv">${items.map(([a,b])=>`<div><dt>${h(a)}</dt><dd>$
 const notice=(text,kind="blue",glyph="info")=>`<div class="notice ${kind}">${icon(glyph,19)}<span>${h(text)}</span></div>`;
 const subhead=(title,subtitle="",right="")=>`<div class="subhead"><div><h2>${h(title)}</h2>${subtitle?`<p>${h(subtitle)}</p>`:""}</div>${right}</div>`;
 const userline=(p,sub)=>`<div class="identity">${avatar(p.idx,46)}<span class="row-text"><strong>${h(p.name)}</strong><small>${h(sub||masked(p))}</small></span></div>`;
-let toastTimeout, cleanup=null, onsubmit=null;
+let toastTimeout, cleanup=null, onsubmit=null, observeDraft=null;
 function toast(text){
   if(!text)return;
   clearTimeout(toastTimeout);$("toast").textContent=text;
@@ -49,15 +49,15 @@ function setError(message){
   }else toast(message);
 }
 function hideSheet(){
-  const fn=cleanup;cleanup=null;onsubmit=null;
+  const fn=cleanup;cleanup=null;onsubmit=null;observeDraft=null;
   if(fn)fn();
   if($("sheet").open)$("sheet").close();
   $("sheet").replaceChildren();delete $("sheet").dataset.booking;delete $("sheet").dataset.content;ui.modal=null;
 }
-function sheet(title,body,{submit="",save=null,cls="",back="",lead="",danger=false,close=null}={}){
+function sheet(title,body,{submit="",save=null,cls="",back="",lead="",danger=false,close=null,observe=null}={}){
   if(cleanup){const fn=cleanup;cleanup=null;fn();}
   const dialog=$("sheet");
-  onsubmit=save;cleanup=close;ui.modal=title;
+  onsubmit=save;cleanup=close;observeDraft=observe;ui.modal=title;
   dialog.className=cls;
   delete dialog.dataset.booking;delete dialog.dataset.content;
   dialog.innerHTML=`<form id="dialog-form">
@@ -76,7 +76,8 @@ function act(change,{keep=false,silent=false,update=true}={}){
   catch(e){setError(e.message);return false;}
   try{
     if(!memoryOnly&&localStorage.getItem(key)!==raw){
-      setError("其他页面刚更新了数据，请重新打开这条记录。");return false;
+      readExternal();
+      setError("其他页面刚更新了数据，请核对最新记录后重试。");return false;
     }
     const next=JSON.stringify(result.state);
     if(!memoryOnly){localStorage.setItem(key,next);raw=next;}
@@ -86,6 +87,14 @@ function act(change,{keep=false,silent=false,update=true}={}){
   if(update)render();
   if(!silent)toast(result.message);
   return result;
+}
+function formSubject(s,id){
+  const p=R.profile(s,id);
+  if(!p)return null;
+  return [p.id,p.profile,p.consent,p.screen,p.pause,p.requested,p.approval,p.approved,p.approvedOn];
+}
+function primaryRecords(s){
+  return JSON.stringify({...s,revision:0,read:[],users:s.users.map(p=>({...p,viewed:{}}))});
 }
 function readExternal(){
   if(locked||memoryOnly)return;
@@ -97,25 +106,37 @@ function readExternal(){
   }catch{
     locked=true;cleanup=null;stopMedia();hideSheet();render();return;
   }
-  // Reading a message in one pane must not discard another pane's draft.
-  if(next.revision>0&&JSON.stringify({...next,revision:0,read:[]})===JSON.stringify({...data,revision:0,read:[]})){
+  const previous=me(),same=R.profile(next,ui.uid),wasOpen=$("sheet").open;
+  // Read receipts and video bookmarks do not change the data being edited in the other pane.
+  if(next.revision>0&&primaryRecords(next)===primaryRecords(data)){
     data=next;$("toolbar").innerHTML=toolbar();
     if(ui.modal==="通知")notifications();
+    if(ui.patient&&["library","today"].includes(ui.tab)&&JSON.stringify(same?.viewed)!==JSON.stringify(previous?.viewed))render();
     return;
   }
-  const previous=me(),same=R.profile(next,ui.uid),wasOpen=$("sheet").open;
-  const appointment=$("sheet").dataset.booking;
+  const form=$("dialog-form");
+  const appointment=$("sheet").dataset.booking||form?.dataset.editing;
+  const keepDraft=wasOpen&&next.revision>0&&observeDraft&&JSON.stringify(observeDraft(data))===JSON.stringify(observeDraft(next));
+  const keepArticle=$("sheet").dataset.content&&next.revision>0&&(!ui.patient||next.published.includes($("sheet").dataset.content));
   const keepAudio=playing&&same&&R.allowed(same,R.today())&&same.approval===previous?.approval&&same.daily.includes(playing.id)&&next.revision>0;
-  const keepVideo=$("clip")&&same&&next.published.includes($("sheet").dataset.content);
+  const keep=!!(keepAudio||keepArticle&&same||keepDraft);
+  const module=$("module-frame")?.contentDocument;
+  const editing=module?.querySelector("dialog[open]")||module?.activeElement?.matches("input,textarea,select");
   data=next;
   if(!me())ui.uid="u-a";
-  if(wasOpen&&!keepAudio&&!keepVideo){
+  if(wasOpen&&!keep){
     cleanup=null;stopMedia();hideSheet();
   }
-  render();
+  if(editing&&next.revision>0){
+    $("rail").innerHTML=rail();$("toolbar").innerHTML=toolbar();
+    toast("双端数据已更新。完成输入后可刷新当前模块。");
+  }else render();
+  if(keepDraft)form.dispatchEvent(new Event("rui-refresh"));
+  if(keep||editing)return;
   if(appointment&&R.booking(data,appointment)&&(!ui.patient||R.booking(data,appointment).uid===ui.uid)){
     showBooking(appointment,"已同步其他页面的最新预约状态");
-  }else if(!keepAudio&&!keepVideo)toast(ui.patient&&me().pause?"训练已暂停，等待专业复核":"另一页面已更新，当前显示最新记录");
+  }else if(!next.revision)toast("本机演示已重置");
+  else toast(ui.patient&&me().pause?"训练已暂停，等待专业复核":"另一页面已更新，当前显示最新记录");
 }
 function filters(items,current,cmd){
   return `<div class="filters">${items.map(v=>{const [id,title]=Array.isArray(v)?v:[v,v];return `<button type="button" ${action(cmd+":"+id)} aria-pressed="${id===current}">${h(title)}</button>`;}).join("")}</div>`;

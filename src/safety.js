@@ -43,7 +43,7 @@ function intake(step=0){
   sheet("安全建档",`<div class="stack tight">
     <div class="spread"><h3>${heading}</h3><span class="muted">${step} / 4</span></div>
     <div class="progress"><span style="width:${step*25}%"></span></div>
-    ${body}</div>`,{back:step>1?"intake-back:"+(step-1):"safety",submit:step===4?"提交演示档案":"下一步",save:f=>{
+    ${body}</div>`,{observe:s=>formSubject(s,p.id),back:step>1?"intake-back:"+(step-1):"safety",submit:step===4?"提交演示档案":"下一步",save:f=>{
       if(step===1){draft.period=f.get("period");draft.delivery=f.get("delivery");}
       if(step===2)draft.consent=f.has("consent");
       if(step===3)draft.screen=IMPORTED.questions.map((_,i)=>f.get("q"+i)==="y");
@@ -66,7 +66,7 @@ function reportSheet(danger){
     <fieldset><legend>选择反馈类型</legend>
     ${list.map((item,i)=>`<label class="radio"><input type="radio" name="reason" required value="${item}" ${i===0?"checked":""}>${item}</label>`).join("")}</fieldset>
     ${hint("不要填写真实健康资料。本演示不提供诊断或紧急响应。")}
-    </div>`,{submit:danger?"确认上报并暂停训练":"提交技术反馈",danger,save:f=>{
+    </div>`,{observe:s=>R.profile(s,ui.uid)?.id,submit:danger?"确认上报并暂停训练":"提交技术反馈",danger,save:f=>{
       const r=act({type:"report",kind:danger?"身体不适":"技术问题",reason:f.get("reason")},{silent:true});
       if(r)sheet(danger?"训练已暂停":"已提交",`<div class="stack tight">
         ${notice(r.message,danger?"red":"green",danger?"shield":"checkCircle")}

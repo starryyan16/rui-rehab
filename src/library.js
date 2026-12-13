@@ -90,7 +90,7 @@ function publish(id){
   const c=R.content.find(c=>c.id===id),show=!data.published.includes(id);
   sheet(show?"上架内容":"下架内容",`<div class="stack tight"><div class="story">${cover(c)}<strong>${h(c.title)}</strong></div>
     ${notice(show?"这条内容将显示在本机的用户端科普列表。":"下架后，用户端将不再显示这条内容。已有预约不受影响。")}</div>`,
-    {submit:show?"确认上架":"确认下架",save:()=>act({type:"publish",content:id})});
+    {observe:s=>s.published.includes(id),submit:show?"确认上架":"确认下架",save:()=>act({type:"publish",content:id})});
 }
 function activityManagement(){
   const c=data.config,totals=[data.users.filter(p=>p.checkins.length).length,data.users.filter(p=>p.claim).length,data.users.filter(p=>p.claim?.booking).length];
@@ -113,7 +113,7 @@ function editCampaign(){
     ${input("有效天数","validDays",c.validDays,"number",'min="1" max="365" step="1" required')}</div>
     ${textArea("活动说明","description",c.description,200)}
     ${notice("已领取用户的项目和到期日保持不变。")}</div>`,
-    {submit:"保存设置",save:f=>act({type:"config",...Object.fromEntries(f)})});
+    {observe:s=>s.config,submit:"保存设置",save:f=>act({type:"config",...Object.fromEntries(f)})});
 }
 function campaignCard(){
   const p=me(),state=R.phase(data,p,today),pending=p.checkins.includes(today);

@@ -65,13 +65,13 @@ function reviewDetail(id){
     ${!pro?btn("切换至专业负责人","switch-pro:"+p.id,"primary wide","person"):valid?`
       ${select("演示处理结论","decision",[["keep","继续暂缓"],["continue",label]],"keep")}
       ${check("signed","已模拟完成专业复核，确认签署本次结论") }`:btn("返回待办","close","soft wide")}
-    </div>`,{submit:pro&&valid?"签署演示结论":"",save:form=>act({type:"review",uid:id,reviewIds:reports.map(r=>r.id),decision:form.get("decision"),signed:form.has("signed")})});
+    </div>`,{observe:s=>[formSubject(s,id),s.reports.filter(r=>r.uid===id&&r.kind==="身体不适")],submit:pro&&valid?"签署演示结论":"",save:form=>act({type:"review",uid:id,reviewIds:reports.map(r=>r.id),decision:form.get("decision"),signed:form.has("signed")})});
 }
 function techDetail(id){
   const item=data.reports.find(r=>r.id===id&&r.kind==="技术问题");
   if(!item)return;
   sheet("技术反馈",`<div class="stack tight">${userline(R.profile(data,item.uid))}${kv([["提交日期",item.date],["问题",item.reason],["状态",item.status]])}
-  ${notice("处理技术反馈不会改变用户的训练状态。")}</div>`,{submit:"标记为已处理",save:()=>act({type:"resolve",uid:item.uid,report:id})});
+  ${notice("处理技术反馈不会改变用户的训练状态。")}</div>`,{observe:s=>s.reports.find(r=>r.id===id),submit:"标记为已处理",save:()=>act({type:"resolve",uid:item.uid,report:id})});
 }
 function auditList(items,blank="暂无操作记录"){
   return items.length?`<ul class="logs">${items.map(item=>`<li><div><strong>${h(item.label)}</strong><small>${h(item.who)}${item.details?" · "+h(item.details):""}</small></div><time>${R.md(item.date)}</time></li>`).join("")}</ul>`:empty(blank,"","log");

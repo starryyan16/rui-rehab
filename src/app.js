@@ -24,11 +24,17 @@ function render(fresh=false){
   $("storage-warning").hidden=!locked&&!memoryOnly;
   $("storage-warning").textContent=locked?invalidData:memoryOnly?memoryMessage:"";
   const page=$("page"),top=page.scrollTop;
+  const focus=!fresh&&page.contains(document.activeElement)&&document.activeElement.matches("input[type=search]")?document.activeElement:null;
   page.dataset.page=ui.tab;
   page.innerHTML=`<div class="page-in">${draw()}</div>`;
   if(key==="module")mountModule();
   if(fresh){page.scrollTop=0;if(!$("sheet").open)page.focus({preventScroll:true});}
-  else page.scrollTop=top;
+  else{
+    page.scrollTop=top;
+    if(focus?.id&&$(focus.id)){
+      $(focus.id).focus({preventScroll:true});$(focus.id).setSelectionRange(focus.selectionStart,focus.selectionEnd);
+    }
+  }
   rememberContext();
 }
 function route(){

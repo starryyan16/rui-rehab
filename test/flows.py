@@ -441,6 +441,49 @@ def two_tabs(ctx,p):
     assert person(second)["pause"]
     expect(second.locator('[data-act="course:breath"]')).to_have_count(0)
     second.close()
+def concurrent_forms(ctx,p):
+    patient=ctx.new_page()
+    patient.on("pageerror",lambda error:errors.append(str(error)))
+    patient.goto(BASE+"#user/today",wait_until="load")
+    click(patient,"new-book");click(patient,"pick-time:13:30")
+    field(patient,"contact").check()
+    wanted=field(patient,"date").input_value()
+    click(p,"notifications");click(p,"mark-read");click(p,"close")
+    expect(field(patient,"contact")).to_be_checked()
+    click(p,"new-book");field(p,"date").fill(wanted);click(p,"pick-time:13:30");save(p)
+    expect(patient.locator("#availability")).to_contain_text("你已有预约")
+    expect(field(patient,"contact")).to_be_checked()
+    expect(field(patient,"time")).to_have_value("13:30")
+    click(patient,"pick-time:16:00");save(patient)
+    id=snapshot(patient)["bookings"][-1]["id"]
+    click(p,"close");click(p,"book-filter:pending");click(p,"booking:"+id);click(p,"confirm:"+id)
+    click(patient,"cancel:"+id);save(patient)
+    expect(p.locator("#sheet-title")).to_have_text("预约详情")
+    expect(p.locator("#sheet .chip").first).to_have_text("已取消")
+    assert not p.locator("#sheet [type=submit]").count()
+    click(p,"close")
+    click(patient,"nav:today");click(patient,"discomfort");save(patient);click(patient,"close")
+    click(p,"nav:reviews");click(p,"review:u-a");click(p,"switch-pro:u-a")
+    field(p,"signed").check()
+    field(p,"decision").select_option("continue")
+    click(patient,"tech");save(patient);click(patient,"close")
+    expect(field(p,"signed")).to_be_checked()
+    click(patient,"discomfort");save(patient);click(patient,"close")
+    expect(p.locator("#sheet")).not_to_be_visible()
+    assert person(p)["pause"]
+    click(p,"review:u-a")
+    expect(field(p,"signed")).not_to_be_checked()
+    assert "R-4" in p.locator("#sheet").inner_text()
+    approve(p)
+    expect(patient.locator('[data-act="course:breath"]').first).to_be_visible()
+    click(p,"nav:library")
+    assert not p.locator('[data-act^="publish:"]').count()
+    choose(p,"admin");click(p,"nav:library")
+    click(patient,"nav:library");click(patient,"story:assessment-video")
+    click(p,"publish:assessment-video");save(p)
+    expect(patient.locator("#sheet")).not_to_be_visible()
+    assert not patient.locator('[data-act="story:assessment-video"]').count()
+    patient.close()
 def mobile_flow(ctx,p):
     p.set_viewport_size({"width":375,"height":812})
     click(p,"mode:user")
@@ -538,7 +581,7 @@ def pair_flow(ctx,p):
     expect(client.locator("#page")).to_have_attribute("data-page","today")
     p.locator("#exit").click()
     expect(p.locator("#page")).to_have_attribute("data-page","home")
-flows=[pair_flow,memory_only,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,mobile_flow,resilience]
+flows=[pair_flow,memory_only,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]

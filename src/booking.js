@@ -26,6 +26,7 @@ function bookSheet({id="",mode="",source="自助预约",content="",uid="",select
     ${hint("南塘店 · 北京时间。仅使用虚构资料，展示时段不代表实际号源。")}
     </div>`;
   sheet(heading,fields,{submit:approve?"确认预约":editing?"提交改期":officeBook?"登记并确认":"提交预约",
+    observe:s=>[R.profile(s,p.id)?.id,b?R.booking(s,b.id):null,activity?[s.config,R.profile(s,p.id)?.claim]:null,content&&s.published.includes(content)],
     back:b?"booking:"+b.id:"",save:form=>{
       const a={type:mode||(officeBook?"register":"submit"),id,rev:b?.rev,uid:form.get("uid")||p.id,project:form.get("project")||project,source,content,date:form.get("date"),time:form.get("time"),therapist:form.get("therapist"),contact:form.has("contact")};
       const result=act(a,{silent:true,update:false});
@@ -38,6 +39,7 @@ function bookSheet({id="",mode="",source="自助预约",content="",uid="",select
       }
       showBooking(result.id,result.message);
     }});
+  if(b)$("dialog-form").dataset.editing=b.id;
   setupAvailability(b,isAdmin&&!editing);
 }
 function showBooking(id,message=""){
@@ -72,7 +74,7 @@ function cancelBooking(id){
   sheet("取消预约",`<div class="stack tight">${userline(R.profile(data,b.uid))}${kv([["项目",b.project],["时间",R.fmt(R.when(b))]])}
     ${notice("取消后仍可在预约记录中查看。"+(b.expiry?"活动资格保留原到期日。":""),"orange","info")}
     ${btn("保留预约","booking:"+id,"soft wide")}</div>`,
-    {submit:"确认取消预约",danger:true,save:()=>act({type:"cancel",id,rev:b.rev})});
+    {observe:s=>R.booking(s,id),submit:"确认取消预约",danger:true,save:()=>act({type:"cancel",id,rev:b.rev})});
 }
 function visitItem(b){
   const moment=R.when(b);
@@ -97,7 +99,7 @@ function visits(){
 function newUser(){
   sheet("建立演示档案",`<div class="stack tight">${input("虚构昵称","name","","text",'required maxlength="20" autofocus placeholder="请输入虚构昵称"') }
   ${notice("将自动分配演示号码。新用户需完成建档、授权和专业评估后才能训练。")}</div>`,
-    {submit:"建立档案",save:form=>{
+    {observe:()=>true,submit:"建立档案",save:form=>{
       const r=act({type:"add-user",name:form.get("name")});
       if(r)userDetail(r.id);
     }});
