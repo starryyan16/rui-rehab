@@ -38,7 +38,7 @@ function render(fresh=false){
   rememberContext();
 }
 function route(){
-  return "#"+(ui.patient?"user":"admin")+"/"+ui.tab+(ui.tab==="module"?"/"+encodeURIComponent(ui.legacy):"");
+  return "#"+(ui.patient?"user":"admin")+"/"+ui.tab+(ui.tab==="module"?"/"+encodeURIComponent(ui.legacy)+(ui.moduleVisit?"/"+ui.moduleVisit:""):"");
 }
 function navigate(tab,patient=ui.patient,{keep=false,write=true}={}){
   if($("sheet").open)hideSheet();
@@ -60,9 +60,10 @@ function navigate(tab,patient=ui.patient,{keep=false,write=true}={}){
   render(true);
 }
 function restoreRoute(){
-  let [where,tab,id]=location.hash.slice(1).split("/");
+  let [where,tab,id,visitId]=location.hash.slice(1).split("/");
   if(tab==="module"){
     try{ui.legacy=decodeURIComponent(id||"");}catch{ui.legacy="";}
+    ui.moduleVisit=visitForModule(ui.legacy,visitId);
     if(landingRoutes[ui.legacy])tab=landingRoutes[ui.legacy];
   }
   navigate(tab,where==="user",{write:false});
@@ -140,6 +141,8 @@ function handle(cmd){
     case "mark-read":if(act({type:"read",ids:messageList().map(m=>m.id)}))notifications();return;
     case "tasks":return showTasks();
     case "module":return openModule(arg);
+    case "checkout-visit":return openModule("0:收银开单",arg);
+    case "order-visit":return openModule("0:订单管理",arg);
     case "refresh-module":return mountModule();
     case "trend-range":return trendPicker();
     case "trend-detail":return showTrend();
@@ -288,7 +291,16 @@ window.addEventListener("keydown",e=>{
 });
 window.addEventListener("storage",e=>{
   if(e.key===key||e.key===null)readExternal();
-  if(e.key==="rui-pair-commerce-v1"&&ui.tab==="module"&&e.url!=="about:srcdoc")toast("门店记录已更新，刷新当前模块查看。");
+  if(e.key===commerceKey&&!ui.patient&&ui.role==="admin"){
+    const activeVisit=ui.tab==="module"&&R.booking(data,ui.moduleVisit);
+    if(paired&&activeVisit){
+      const record=visitOrder(activeVisit);
+      if(record)relay("progress",record["状态"]==="已审核"?"audited":"settled");
+    }
+    const id=$("sheet").open&&$("sheet").dataset.booking;
+    if(id&&R.booking(data,id)?.status==="已到店")showBooking(id,"已同步门店开单记录");
+    else if(ui.tab==="module"&&e.url!=="about:srcdoc")toast("门店记录已更新，刷新当前模块查看。");
+  }
 });
 window.addEventListener("hashchange",()=>{if(location.hash!==route())restoreRoute();});
 function checkDay(){

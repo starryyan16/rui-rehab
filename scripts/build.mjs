@@ -3,6 +3,7 @@ import {resolve,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {Script} from "node:vm";
 import {videos,videoCode} from "./videos.mjs";
+import {connectArrivals} from "./visit-cashier.mjs";
 
 export const root=fileURLToPath(new URL("../",import.meta.url));
 const read=(name)=>readFile(join(root,name),"utf8");
@@ -38,6 +39,7 @@ export async function legacy(){
   const preview=js.match(/  const fields = moduleView\("0:项目预约", ""\)\.fields\.slice\(0, 4\);[\s\S]*?\n}\n\nfunction showRecord/);
   if(!preview)throw Error("Check booking preview handler");
   js=replaceOne(js,preview[0],'  parent.postMessage({type:"rui-book"},"*");\n}\n\nfunction showRecord');
+  js=connectArrivals(js,await read("src/visit-cashier.js"),replaceOne);
   new Script(js,{filename:"admin-frame.js"});
   const style=await loadAdmin("style.css")+"\n"+await read("src/legacy.css");
   const doc=raw.replace(/<script defer[^>]+><\/script>/g,"").replace('<link rel="stylesheet" href="style.css">',()=>"<style>"+style+"</style>");

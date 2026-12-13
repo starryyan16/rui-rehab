@@ -95,3 +95,53 @@ test("页面保留辅助功能、减少动效和移动端安全区",()=>{
   assert.match(js,/aria-pressed=/);
 });
 
+test("开单只关联已到店预约，门店只接收必要字段，会员到店次数来自预约",async()=>{
+  const data=model.seed(date);
+  const ui={patient:false,role:"admin",legacy:"0:收银开单",moduleVisit:"AP-1008"};
+  const context={ui,data,R:model,window:{RUI_MENUS:[],addEventListener(){}},localStorage:{getItem(){return null;}}};
+  const {frameContext,visitOrder}=vm.runInNewContext(await read("src/modules.js")+";({frameContext,visitOrder})",context);
+  assert.equal(frameContext().fromVisit,"");
+  const b=model.booking(data,"AP-1008");
+  const count=()=>frameContext().clients.find(c=>c.id==="linked-u-a")["到店次数"];
+  assert.equal(count(),1);
+  b.status="已到店";
+  assert.equal(count(),2);
+  assert.equal(frameContext().fromVisit,b.id);
+  assert.doesNotMatch(JSON.stringify(frameContext()),/"(?:screen|profile|feedback|reports|daily|pause|consent|history|approval|plans|checkins)"/);
+  const order={"预约编号":b.id,clientId:"linked-u-c"};
+  context.localStorage.getItem=()=>JSON.stringify({records:{"0:订单管理":[order]}});
+  assert.equal(visitOrder(b),null);
+  order.clientId="linked-u-a";
+  assert.equal(visitOrder(b)["预约编号"],b.id);
+  for(const role of ["pro","desk"]){
+    ui.role=role;
+    assert.equal(frameContext().fromVisit,"");
+    assert.equal(visitOrder(b),null);
+  }
+  ui.role="admin";ui.patient=true;
+  assert.equal(visitOrder(b),null);
+  assert.equal(frameContext().fromVisit,"");
+});
+test("关联订单和普通开单隔离，精确记录数量和分，明细可安全显示",async()=>{
+  const visit={id:"AP-1008","状态":"已到店",clientId:"linked-u-a"};
+  const context={window:{__RUI_FRAME__:{fromVisit:visit.id,visits:[visit]}},moneyText:n=>"¥ "+n.toFixed(2),
+    rows:()=>[],h:t=>String(t).replaceAll("<","&lt;")};
+  const load=await read("src/visit-cashier.js")+";({cashierDraft,invalidCashierDraft,cashierOrderInfo,arrivalReceipt,validCashierAmount})";
+  const billing=vm.runInNewContext(load,{...context});
+  assert.equal(billing.cashierDraft,"cashier-draft:AP-1008");
+  const items=[{name:"<测试>",cents:1999,quantity:2}];
+  assert.equal(billing.invalidCashierDraft(items[0]),false);
+  assert.equal(billing.invalidCashierDraft({quantity:0,cents:10}),true);
+  assert.equal(billing.invalidCashierDraft({quantity:2,cents:Number.MAX_SAFE_INTEGER}),true);
+  assert.equal(billing.validCashierAmount(3998,3998),true);
+  assert.equal(billing.validCashierAmount(0,0),false);
+  const info=billing.cashierOrderInfo(items,{id:visit.clientId});
+  assert.equal(info["预约编号"],visit.id);
+  assert.equal(info.lines[0].quantity,2);
+  assert.equal(info["品项明细"],"<测试> × 2 · ¥ 39.98");
+  assert.doesNotMatch(billing.arrivalReceipt({...info,"实收金额":39.98,"收银日期":date}),/<测试>/);
+  visit["状态"]="已确认";
+  const ordinary=vm.runInNewContext(load,{...context});
+  assert.equal(ordinary.cashierDraft,"cashier-draft");
+  assert.ok(!Object.hasOwn(ordinary.cashierOrderInfo(items,{id:visit.clientId}),"预约编号"));
+});

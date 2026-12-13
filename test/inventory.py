@@ -122,11 +122,100 @@ def store_flow(ctx,p,issues):
     click(p,"close")
     assert p.locator("#page").get_attribute("data-page")=="visits"
     print("Store integrated bookings, client links, cashier, order and CSV PASS")
+def arrival_flow(ctx,p,issues):
+    p.goto(BASE+"#admin/home",wait_until="load")
+    f=p.frame_locator("#module-frame")
+    records=lambda:p.evaluate('JSON.parse(localStorage.getItem("rui-pair-commerce-v1")).records')
+    def action(value):
+        f.locator('[data-action="'+value+'"]').first.click()
+    def submit():
+        f.locator('#dialog button[type="submit"]').click()
+    # An independent sale must survive every step of a visit-linked order.
+    click(p,"nav:apps");click(p,"module:0:收银开单")
+    action("cashier-customer")
+    f.locator('input[value="linked-u-c"]').check();submit()
+    action("cashier-add")
+    f.locator('input[name="品项名称"]').fill("保留此普通开单草稿")
+    f.locator('input[name="price"]').fill("11.11");submit()
+    original=records()["cashier-draft"]
+    click(p,"nav:home");click(p,"booking:AP-1008")
+    assert not p.locator('[data-act^="checkout-visit"]').count()
+    click(p,"arrive:AP-1008")
+    assert visit_status(p,"AP-1008")=="已到店"
+    click(p,"checkout-visit:AP-1008")
+    expect(f.locator(".arrival-checkout")).to_contain_text("AP-1008")
+    expect(f.locator(".cashier-customer-name")).to_have_text("林小禾")
+    assert not f.locator("#cashier-search").count()
+    assert "保留此普通开单草稿" not in f.locator("#main").inner_text()
+    action("cashier-add")
+    project=next(row["project"] for row in snapshot(p)["bookings"] if row["id"]=="AP-1008")
+    expect(f.locator('input[name="品项名称"]')).to_have_value(project)
+    expect(f.locator('input[name="price"]')).to_have_value("")
+    f.locator('input[name="price"]').fill("25.68")
+    f.locator('input[name="quantity"]').fill("2");submit()
+    expect(f.locator("#main")).to_contain_text("51.36")
+    p.reload(wait_until="load")
+    expect(f.locator("#main")).to_contain_text("51.36")
+    assert records()["cashier-draft"]==original
+    snap(p,"arrival-checkout")
+    p.set_viewport_size({"width":375,"height":800})
+    check_layout(f.locator("#main"),"mobile arrival",issues)
+    snap(p,"arrival-mobile")
+    # Two pages attempt to settle the very same draft. Only the first save may succeed.
+    other=ctx.new_page()
+    other.goto(p.url,wait_until="load")
+    stale=other.frame_locator("#module-frame")
+    stale.locator('[data-action="cashier-checkout"]').click()
+    action("cashier-checkout");submit()
+    expect(f.locator(".arrival-checkout")).to_contain_text("已开单")
+    assert not f.locator('[data-action="cashier-checkout"]').count()
+    stale.locator('#dialog button[type="submit"]').click()
+    expect(stale.locator("#save-error")).to_contain_text("已更新")
+    other.close()
+    assert len(records()["0:订单管理"])==1
+    order=records()["0:订单管理"][0]
+    assert order["预约编号"]=="AP-1008" and order["实收金额"]==51.36
+    assert "× 2" in order["品项明细"] and "51.36" in order["品项明细"]
+    assert "cashier-draft:AP-1008" not in records()
+    assert records()["cashier-draft"]==original
+    customer=records()["0:客户列表"][0]
+    assert customer["id"]=="linked-u-a" and customer["到店次数"]==2 and customer["总消费"]==51.36
+    check_layout(f.locator("#main"),"mobile settled",issues)
+    snap(p,"arrival-receipt")
+    action("module-order:AP-1008")
+    expect(f.locator(".module-page tbody tr")).to_have_count(1)
+    expect(f.locator(".module-page tbody")).to_contain_text("AP-1008")
+    assert f.locator('[name="预约编号"]').input_value()=="AP-1008"
+    action("module-transition:"+order["id"])
+    action("module-visit:AP-1008")
+    expect(p.locator("#sheet")).to_contain_text("已审核")
+    expect(p.locator("#sheet")).to_contain_text("51.36")
+    assert not p.locator('[data-act^="checkout-visit"]').count()
+    click(p,"order-visit:AP-1008")
+    expect(f.locator(".module-page tbody")).to_contain_text("已审核")
+    action("module-visit:AP-1008");click(p,"cross-user:AP-1008")
+    assert "51.36" not in p.locator("#sheet").inner_text()
+    assert not p.locator('[data-act^="order-visit"]').count()
+    click(p,"close")
+    p.set_viewport_size({"width":1366,"height":840})
+    p.goto(BASE+"#admin/apps");click(p,"module:0:收银开单")
+    expect(f.locator("#main")).to_contain_text("保留此普通开单草稿")
+    expect(f.locator(".cashier-customer-name")).to_have_text("陈可欣")
+    assert not f.locator(".arrival-checkout").count()
+    click(p,"nav:apps");click(p,"module:0:客户列表")
+    action("module-detail:linked-u-a")
+    expect(f.locator("#dialog")).to_contain_text("51.36")
+    expect(f.locator("#dialog .module-detail>div").filter(has_text="到店次数").locator("dd")).to_have_text("2")
+    print("Visit flow: arrival, linked order, separate drafts, concurrent checkout, audit and customer summary PASS")
+
+def visit_status(page,code):
+    return next(b["status"] for b in snapshot(page)["bookings"] if b["id"]==code)
+
 def run():
     errors=[];issues=[]
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="chrome",headless=True,args=["--mute-audio"])
-        for flow in [inventory,views,store_flow,large_type]:
+        for flow in [inventory,views,store_flow,arrival_flow,large_type]:
             if len(sys.argv)>1 and flow.__name__ not in sys.argv[1:]:continue
             ctx=browser.new_context(viewport={"width":1366,"height":860},locale="zh-CN",timezone_id="Asia/Shanghai",reduced_motion="reduce")
             ctx.set_default_timeout(6000)

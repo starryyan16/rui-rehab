@@ -45,3 +45,39 @@ dialog::backdrop{background:#131d3438;backdrop-filter:blur(4px);-webkit-backdrop
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
+.arrival-checkout{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(118deg,#f6faff,#e8efff);border:1px solid #d7e5ff;border-radius:17px;padding:20px;line-height:1.55;overflow-wrap:anywhere;color:#40536e}
+.arrival-checkout h2{font-size:20px;font-weight:650;line-height:1.4;color:#171a22;margin:6px 0}
+.arrival-checkout span{font-weight:600;color:#124dbd}
+.arrival-checkout p{font-size:14px;margin:2px 0}
+.arrival-actions{display:flex;flex-wrap:wrap;gap:9px}
+@media(max-width:460px){
+  .arrival-checkout{padding:14px 15px;gap:10px}
+  .arrival-actions{width:100%}
+  .arrival-actions .btn{flex:1}
+}
+@media(max-width:540px){
+  .module-page[data-reference-page="0:订单管理"] .module-row-actions{position:static}
+  .reference-records .wrap table,.reference-records tbody{display:block;width:100%;min-width:0}
+  .reference-records .wrap thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .reference-records tbody tr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 10px;padding:12px 15px;border-bottom:1px solid var(--line)}
+  .reference-records tbody tr td{display:block;white-space:normal;min-width:0;overflow-wrap:anywhere;border:none;padding:0;line-height:1.45}
+  .reference-records tbody tr td:first-child{grid-column:1;grid-row:1;font-size:15px;font-weight:600}
+  .reference-records tbody tr td:nth-child(2){grid-column:1;grid-row:2;color:#485671}
+  .reference-records tbody tr td:nth-child(2)::before{content:"单价 "}
+  .reference-records tbody tr td:nth-child(3){grid-column:1;grid-row:3;color:#485671}
+  .reference-records tbody tr td:nth-child(3)::before{content:"数量 "}
+  .reference-records tbody tr td:nth-child(4){grid-column:2;grid-row:1;font-weight:650;font-size:15px}
+  .reference-records tbody tr td:nth-child(5){grid-column:2;grid-row:2/4;text-align:right}
+  .reference-records tbody tr td:nth-child(5) .btn{color:#b1452a;background:transparent;border-color:transparent;padding-inline:4px}
+}
+.arrival-receipt{padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:17px;font-variant-numeric:tabular-nums;color:#171a22}
+.arrival-receipt h2{margin:0;font-size:17px}
+.arrival-receipt ul{list-style:none;margin:10px 0 0;padding:0}
+.arrival-receipt header,.arrival-receipt li,.arrival-receipt>div{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.arrival-receipt li{padding:15px 0;border-top:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}
+.arrival-receipt li strong,.arrival-receipt b{font-weight:550}
+.arrival-receipt small,.arrival-receipt time{display:block;color:var(--muted);font-size:13px}
+.arrival-receipt small{margin-top:5px}
+.arrival-receipt>div{padding-top:16px;border-top:1px dashed #c3cbd9;font-size:15px}
+.arrival-receipt>div strong{font-size:22px;line-height:1.2;letter-spacing:-.03em}
+@media(max-width:540px){.arrival-receipt{padding:16px}}

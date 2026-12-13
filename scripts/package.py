@@ -16,11 +16,11 @@ MOVIES = ("rui-preview.mp4", "rui-preview-mobile.mp4")
 SOURCE = {
     "": ".gitignore AGENTS.md README.md DESIGN.md HANDOFF.md",
     "scripts": """arrival-film.swift build.mjs import-local.mjs offline.mjs
-        package.py preview-film.swift serve.mjs verify-offline.mjs verify-server.mjs videos.mjs""",
+        package.py preview-film.swift serve.mjs verify-offline.mjs verify-server.mjs videos.mjs visit-cashier.mjs""",
     "src": """app.js art.js base.css booking.js core.js dashboard.js display.js followup.js
         imported.js index.html lake.js legacy.css library.js management.js mobile.css model.js
         modules.js navigation.js offline-pair.js pair.html paired.js patient.js planning.js
-        player.js safety.js schedule.css schedule.js sheet.css store.js videos.json views.css""",
+        player.js safety.js schedule.css schedule.js sheet.css store.js videos.json views.css visit-cashier.js""",
     "test": """accessibility.py contrast.test.mjs film-check.swift flows.py integration.test.mjs
         inventory.py model.test.mjs playback.py release.py screens.py server.test.mjs
         store.test.mjs tour.py videos.test.mjs webkit.swift""",

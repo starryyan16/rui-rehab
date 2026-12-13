@@ -35,31 +35,49 @@ function allApps(){
     </div>`;
 }
 const landingRoutes={"1:工作台":"home","0:项目预约":"appointments"};
-function openModule(id){
+const commerceKey="rui-pair-commerce-v1";
+function visitForModule(id,visitId){
+  if(ui.patient||ui.role!=="admin"||!["0:收银开单","0:订单管理"].includes(id))return "";
+  const b=R.booking(data,visitId);
+  return b?.status==="已到店"?b.id:"";
+}
+function visitOrder(visit){
+  if(!visitForModule("0:订单管理",visit.id))return null;
+  try{
+    const records=JSON.parse(localStorage.getItem(commerceKey)||"{}").records||{};
+    return records["0:订单管理"]?.find(order=>order["预约编号"]===visit.id&&order.clientId==="linked-"+visit.uid)||null;
+  }catch{return null;}
+}
+function openModule(id,visitId=""){
   if(!moduleById(id)||ui.patient||ui.role!=="admin")return;
   if(landingRoutes[id])return navigate(landingRoutes[id]);
-  ui.legacy=id;navigate("module");
+  const link=visitForModule(id,visitId);
+  if(visitId&&!link)return toast("只有已登记到店的预约可以开单。");
+  ui.legacy=id;ui.moduleVisit=link;navigate("module");
+  if(link&&id==="0:收银开单")relay("progress","cashier");
 }
 function moduleScreen(){
   const item=moduleById(ui.legacy);
   return `<div class="module-pane"><div class="module-head">
-    ${btn("全部应用","nav:apps","text","left")}<span>${h(item.section)} / ${h(item.group)}</span>
+    ${btn("全部应用","nav:apps","text","left")}<span>${h(item.group)} / ${h(item.name)}</span>
     ${ib("刷新当前模块","refresh-module","timeChange",18)}
     </div><iframe id="module-frame" title="${h(item.name)}" referrerpolicy="no-referrer"></iframe></div>`;
 }
 function frameContext(){
   const site="示例南塘店（门店）";
+  const arrivals=new Map();
+  for(const b of data.bookings)if(b.status==="已到店")arrivals.set(b.uid,(arrivals.get(b.uid)||0)+1);
   return {
-    route:ui.legacy,
+    route:ui.legacy,fromVisit:visitForModule(ui.legacy,ui.moduleVisit),
     visits:data.bookings.slice().reverse().map(b=>{
       const when=R.when(b),p=R.profile(data,b.uid);
-      return {id:b.id,"客户姓名":p.name,"日期":when.slice(0,10),"时间":when.slice(11),"项目":b.project,"手机号":p.phone,"产康师":b.therapist,"所属门店":site,
+      return {id:b.id,clientId:"linked-"+p.id,"客户姓名":p.name,"日期":when.slice(0,10),"时间":when.slice(11),"项目":b.project,"手机号":p.phone,"产康师":b.therapist,"所属门店":site,
         "状态":b.status==="已确认"?"已预约":b.status,"备注":b.status==="改期待确认"?"意向 "+b.intent:b.id};
     }),
     // No screening, training reports or approvals are shared with store applications.
     clients:data.users.map(p=>({
       id:"linked-"+p.id,"客户姓名":p.name,"手机号":p.phone,"卡号":"R-"+String(p.idx+1).padStart(3,"0"),
-      "所属门店":site,"客户类型":"新客","来源渠道":"用户档案","总消费":0,"到店次数":0,"备注":"来自双端演示档案"
+      "所属门店":site,"客户类型":"新客","来源渠道":"用户档案","总消费":0,"到店次数":arrivals.get(p.id)||0,"备注":"来自双端演示档案"
     }))
   };
 }
@@ -76,5 +94,6 @@ window.addEventListener("message",event=>{
   if(msg?.type==="rui-book"){if(paired)return relay("new-visit");navigate("visits",true);bookSheet();}
   if(msg?.type==="rui-person"&&R.profile(data,msg.id))userDetail(msg.id);
   if(msg?.type==="rui-visit"&&R.booking(data,msg.id))showBooking(msg.id);
+  if(msg?.type==="rui-order"&&msg.id===ui.moduleVisit&&visitForModule(ui.legacy,msg.id))openModule("0:订单管理",msg.id);
 });
 

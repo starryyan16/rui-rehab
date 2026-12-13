@@ -7,7 +7,7 @@ function relay(kind,value=""){
 }
 function sendDemoStep(a,result){
   // Send only a stage code. No answers, identifiers or media are copied into the presenter.
-  let key=({submit:"submitted",confirm:"confirmed",reschedule:"moved",cancel:"canceled",hold:"held",plan:"adopted",feedback:"recorded"})[a.type];
+  let key=({submit:"submitted",confirm:"confirmed",arrive:"arrived",reschedule:"moved",cancel:"canceled",hold:"held",plan:"adopted",feedback:"recorded"})[a.type];
   if(a.type==="profile")key=a.screen.some(Boolean)?"flagged":me().approved?"approved":"intake";
   if(a.type==="report"&&a.kind==="身体不适")key="paused";
   if(a.type==="review"){
@@ -19,8 +19,23 @@ function sendDemoStep(a,result){
   if(key)relay("progress",key);
 }
 function showScene(scene){
-  if(!["home","booking","review","content","campaign","intake","training"].includes(scene))return;
+  if(!["home","booking","billing","review","content","campaign","intake","training"].includes(scene))return;
   if($("sheet").open)hideSheet();
+  if(scene==="billing"){
+    const preferred=R.booking(data,"AP-1008");
+    const valid=b=>b?.status==="已到店"||b?.status==="已确认"&&b.confirmed.slice(0,10)<=today;
+    const b=valid(preferred)?preferred:data.bookings.find(item=>item.uid==="u-a"&&valid(item))||data.bookings.find(valid);
+    if(isClientPane)ui.uid=b?.uid||"u-a";
+    else ui.role="admin";
+    navigate(isClientPane?"visits":"appointments",isClientPane);
+    if(!b)return relay("progress","none");
+    showBooking(b.id);
+    if(!isClientPane&&b.status==="已到店"){
+      const order=visitOrder(b);
+      relay("progress",order?order["状态"]==="已审核"?"audited":"settled":"arrived");
+    }
+    return;
+  }
   if(isClientPane){
     ui.uid=scene==="campaign"?"u-d":scene==="intake"?"u-b":"u-a";
     if(scene==="booking"){

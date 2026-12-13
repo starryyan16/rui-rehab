@@ -565,6 +565,50 @@ def memory_only(ctx,p):
     assert p.locator(".stats strong").nth(2).inner_text()=="5"
     p.reload(wait_until="load")
     assert p.locator(".stats strong").nth(2).inner_text()=="4"
+def check_billing(ctx,p,outer,staff,client):
+    expect(staff.locator("#sheet-title")).to_have_text("预约详情")
+    expect(client.locator("#sheet-title")).to_have_text("预约详情")
+    expect(client.locator("#sheet")).to_contain_text("AP-1008")
+    click(staff,"arrive:AP-1008")
+    expect(client.locator("#sheet .chip")).to_have_text("已到店")
+    expect(outer.locator("#hint")).to_contain_text("已到店")
+    assert not client.locator('[data-act^="checkout-visit:"]').count()
+    click(staff,"checkout-visit:AP-1008")
+    f=staff.frame_locator("#module-frame")
+    expect(f.locator(".arrival-checkout")).to_contain_text("AP-1008")
+    expect(outer.locator("#hint")).to_contain_text("演示单价")
+    f.locator('[data-action="cashier-add"]').click()
+    expect(f.locator('input[name="品项名称"]')).to_have_value("骨盆矫正")
+    f.locator('input[name="price"]').fill("31.28")
+    f.locator("#dialog button[type=submit]").click()
+    f.locator('[data-action="cashier-checkout"]').click()
+    f.locator("#dialog button[type=submit]").click()
+    expect(outer.locator("#hint")).to_contain_text("演示订单")
+    expect(f.locator(".arrival-checkout")).to_contain_text("31.28")
+    snap(p,"paired-billing")
+    f.locator('[data-action="module-order:AP-1008"]').click()
+    f.locator('[data-action^="module-transition:"]').click()
+    expect(outer.locator("#hint")).to_contain_text("订单已审核")
+    f.locator('[data-action="module-visit:AP-1008"]').click()
+    expect(staff.locator("#sheet")).to_contain_text("已审核")
+    expect(client.locator("#sheet")).not_to_contain_text("31.28")
+    assert not client.locator('[data-act^="order-visit"]').count()
+    outer.locator("#scenario").select_option("home")
+    outer.locator("#scenario").select_option("billing")
+    expect(outer.locator("#hint")).to_contain_text("订单已审核")
+    expect(staff.locator('[data-act="order-visit:AP-1008"]')).to_be_visible()
+    assert not staff.locator('[data-act="checkout-visit:AP-1008"]').count()
+def billing_pair(ctx,p):
+    if BASE.endswith("rui-demo.html"):
+        p.goto(BASE,wait_until="load")
+        outer=p.frame_locator("#offline-pair")
+        outer.locator("#scenario").select_option("billing")
+    else:
+        p.goto(urljoin(BASE,"pair.html#billing"),wait_until="load")
+        outer=p
+    staff=p.frame(name="rui-demo-admin")
+    client=p.frame(name="rui-demo-user")
+    check_billing(ctx,p,outer,staff,client)
 def portable_pair(ctx,p):
     outer=p.frame_locator("#offline-pair")
     expect(outer.locator("#scenario")).to_have_value("home")
@@ -703,7 +747,7 @@ def pair_flow(ctx,p):
     expect(client.locator("#page")).to_have_attribute("data-page","today")
     p.locator("#exit").click()
     expect(p.locator("#page")).to_have_attribute("data-page","home")
-flows=[pair_flow,guided_pair,portable_pair,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
+flows=[pair_flow,guided_pair,billing_pair,portable_pair,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]

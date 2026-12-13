@@ -49,12 +49,15 @@ function showBooking(id,message=""){
   const p=R.profile(data,b.uid);
   const change=R.canChange(b,today),verify=R.follow(b)&&!ui.patient;
   const arrive=!ui.patient&&b.status==="已确认"&&b.confirmed.slice(0,10)<=today;
+  const billable=!ui.patient&&ui.role==="admin"&&b.status==="已到店";
+  const order=billable?visitOrder(b):null;
   const items=[["预约编号",b.id],["预约项目",b.project],["门店","南塘店"],["治疗师",b.therapist]];
   if(b.confirmed)items.push(["到店时间",R.fmt(b.confirmed)]);
   if(!b.confirmed||b.intent!==b.confirmed)items.push([b.status==="改期待确认"?"新意向时间":"意向时间",R.fmt(b.intent)]);
   items.push(["预约来源",b.source]);
   const article=R.content.find(item=>item.id===b.content);
   if(article)items.push(["来源内容",article.title]);
+  if(order)items.push(["关联订单",order["订单编号"]+" · "+order["状态"]],["演示实收","¥ "+Number(order["实收金额"]).toFixed(2)]);
   sheet("预约详情",`<div class="stack tight">
     ${message?notice(message,"green","checkCircle"):""}
     <div class="spread">${userline(p)}${status(b.status)}</div>
@@ -63,6 +66,7 @@ function showBooking(id,message=""){
     ${b.status==="待确认"&&!message?hint("待确认的意向时间尚未锁定。"):""}
     ${verify?btn("确认到店时间","confirm:"+id,"primary wide","check"):""}
     ${arrive?btn("登记到店","arrive:"+id,"primary wide","check"):""}
+    ${billable?order?btn("查看关联订单","order-visit:"+id,"primary wide","money"):btn("到店开单","checkout-visit:"+id,"primary wide","money"):""}
     ${change?`<div class="form-pair">${btn("申请改期","reschedule:"+id,"soft") }${btn("取消预约","cancel:"+id,"soft text-danger")}</div>`:""}
     ${ui.patient&&R.follow(b)?btn("切到管理端确认","cross-admin:"+id,"subtle wide","laptop"):!ui.patient&&ui.role!=="desk"?btn("在用户端查看","cross-user:"+id,"subtle wide","phone"):""}
     ${bookingTimeline(b)}
