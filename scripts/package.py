@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import tempfile
 import zipfile
 
@@ -11,17 +12,18 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "delivery"
 SITES = ("index.html", "pair.html", "rui.css", "rui.js")
 MOVIES = ("rui-preview.mp4", "rui-preview-mobile.mp4")
+BOOK = ROOT / "output/pdf/rui-overview.pdf"
 # No wildcards, auto-discovery or Git requirement in a source archive.
 # Add a new module deliberately, then check that the isolated rebuild still works.
 SOURCE = {
     "": ".gitignore AGENTS.md README.md DESIGN.md HANDOFF.md",
-    "scripts": """arrival-film.swift build.mjs import-local.mjs offline.mjs
+    "scripts": """arrival-film.swift build.mjs guide.py import-local.mjs offline.mjs
         package.py preview-film.swift serve.mjs verify-offline.mjs verify-server.mjs videos.mjs visit-cashier.mjs""",
     "src": """app.js art.js base.css booking.js core.js dashboard.js display.js followup.js
         imported.js index.html lake.js legacy.css library.js management.js mobile.css model.js
         modules.js navigation.js offline-pair.js pair.html paired.js patient.js planning.js
         player.js safety.js schedule.css schedule.js sheet.css store.js videos.json views.css visit-cashier.js""",
-    "test": """accessibility.py contrast.test.mjs film-check.swift flows.py integration.test.mjs
+    "test": """accessibility.py contrast.test.mjs film-check.swift flows.py guide.py integration.test.mjs
         inventory.py model.test.mjs playback.py release.py screens.py server.test.mjs
         store.test.mjs tour.py videos.test.mjs webkit.swift""",
     "upstream/admin": """admin.html app.js appointment-projects.js catalog.js modules.js
@@ -90,9 +92,18 @@ def main():
         # Optional tour clips are distributed separately and never served by the app.
         clips = [name for name in MOVIES if (OUT / name).is_file()]
         targets = [stage / name for name in archives] + [OUT / "rui-demo.html"] + [OUT / n for n in clips]
+        publish = list(archives)
+        if BOOK.is_file():
+            if BOOK.resolve() != BOOK or not BOOK.stat().st_size:
+                raise ValueError("Invalid booklet")
+            targets.append(stage / BOOK.name)
+            shutil.copyfile(BOOK, targets[-1])
+            publish.append(BOOK.name)
+        elif (OUT / BOOK.name).exists():
+            raise ValueError("Regenerate the missing booklet before packaging")
         manifest = "".join(checksum(f) + "  " + f.name + "\n" for f in targets)
         (stage / "SHA256SUMS").write_text(manifest, encoding="ascii")
-        for name in [*archives, "SHA256SUMS"]:
+        for name in [*publish, "SHA256SUMS"]:
             os.replace(stage / name, OUT / name)
         print("SHA256SUMS", len(targets), "deliverables")
 

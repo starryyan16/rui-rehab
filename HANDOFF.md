@@ -1,6 +1,6 @@
 # rui 网页演示 · 开发交接与任务日志
 
-2026 年 12 月 13 日，交付本地静态网页、离线单文件、导览短片和可独立构建的源码包。使用流程和上传步骤见 [README](README.md)。没有向任何服务器、代码托管站或 Claude 云端发布。
+2026 年 12 月 13 日，交付本地静态网页、离线单文件、横竖两版导览短片、五页演示图册和可独立构建的源码包。使用流程和上传步骤见 [README](README.md)。没有向任何服务器、代码托管站或 Claude 云端发布。
 
 ## 本轮依据
 
@@ -43,7 +43,7 @@ node scripts/serve.mjs 8768
 
 最后一行会持续提供本地预览，地址为 [双端演示](http://127.0.0.1:8768/pair.html) 或 [标准版](http://127.0.0.1:8768/)。停止时按 Control+C。若端口已占用，可直接打开已运行的预览或换端口。
 
-- `site/` 是构建产物。只改 `src/` 和构建脚本，重新生成。`delivery/` 保存离线文件、站点包、源码包、可选导览短片和 `SHA256SUMS`。校验可在该目录运行 `shasum -a 256 -c SHA256SUMS`。
+- `site/` 是构建产物。只改 `src/` 和构建脚本，重新生成。`delivery/` 保存离线文件、站点包、源码包、可选导览短片与图册，以及 `SHA256SUMS`。校验可在该目录运行 `shasum -a 256 -c SHA256SUMS`。
 - `src/model.js` 统一管理北京时间、预约、训练资格和状态变更。`src/store.js` 读取和验证本地数据，记录异常时只读。`src/core.js` 处理存储同步、表单过期和播放中断。
 - `src/pair.html`、`src/paired.js` 负责双端场景与提示。`src/offline-pair.js` 处理本地文件中的双端视图。`src/modules.js` 对接门店模块，`src/visit-cashier.js` 和 `scripts/visit-cashier.mjs` 提供预约开单与独立草稿。`src/base.css` 是新版页面主要颜色和尺寸的定义。详见 [视觉说明](DESIGN.md)。
 - `rui-pair-demo-v1`、`rui-pair-commerce-v1`、`rui-display-settings-v1` 分别存双端、门店、显示偏好。存储受限时可临时单页体验。浏览器数据可被本机修改，演示日志不可用作正式审计记录。
@@ -84,6 +84,19 @@ swiftc -parse-as-library test/film-check.swift -o review/check-film
 python3 scripts/package.py
 python3 test/release.py --with-tour
 ```
+
+### 重制演示图册
+
+在装有黑体简体、Helvetica Neue 的 macOS 上，先用浏览器测试中的 `python3 test/flows.py pair_flow` 和 `python3 test/tour.py` 生成当前页面截图。图册取自桌面版的一张双端页面和九张手机页面。依赖 ReportLab 和 pypdf，只有制作或验证图册时才需要。生成前请核对截图里的内容均为虚构资料。
+
+```sh
+python3 scripts/guide.py
+python3 test/guide.py
+python3 scripts/package.py
+python3 test/release.py --with-tour --with-guide
+```
+
+图册原件保存在 `output/pdf/rui-overview.pdf`，打包时复制到 `delivery/` 并写入校验清单。若没有重制导览片，省略 `--with-tour`。站点包、源码包均不包含录屏、图册成品、浏览器配置或测试截图。
 
 ## 上线前的优先顺序
 

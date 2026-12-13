@@ -8,7 +8,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from package import OUT, MOVIES, checksum, members, SITES, media
+from package import OUT, MOVIES, BOOK, checksum, members, SITES, media
 
 if not __debug__:
     raise SystemExit("Run without -O so all package checks are enabled")
@@ -48,6 +48,15 @@ def main():
     names = [*packages, "rui-demo.html", *(n for n in MOVIES if (OUT / n).is_file())]
     if "--with-tour" in sys.argv:
         assert all(n in names for n in MOVIES)
+    if "--with-guide" in sys.argv:
+        assert BOOK.is_file(), "Generate the review booklet first"
+    if BOOK.is_file():
+        assert checksum(OUT / BOOK.name) == checksum(BOOK)
+        assert BOOK.name not in packages["rui-site.zip"][1]
+        assert BOOK.name not in packages["rui-source.zip"][1]
+        names.append(BOOK.name)
+    else:
+        assert not (OUT / BOOK.name).exists()
     assert checks == [checksum(OUT / n) + "  " + n for n in names]
     assert set(packages["rui-site.zip"][1]) == set(SITES) | set(media())
     if (ROOT / ".git").exists():

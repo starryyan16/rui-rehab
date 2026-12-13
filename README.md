@@ -7,7 +7,8 @@
 | 场合 | 使用文件 | 操作 |
 | --- | --- | --- |
 | 电脑现场展示 | `rui-demo.html` | 先下载到本机，再用浏览器打开。宽屏自动并排，窄屏在顶栏切换身份。音频和视频已内嵌。 |
-| 提前发给参会者 | `rui-preview.mp4` 或 `rui-preview-mobile.mp4` | 56 秒静音导览，横版适合投屏，竖版适合手机。 |
+| 离线评审 | `rui-overview.pdf` | 五页图册，有实际页面、七条演示流程和试用准备清单。可直接转发给合作方。 |
+| 提前发给参会者 | `rui-preview.mp4` 或 `rui-preview-mobile.mp4` | 56 秒静音导览，分 11 段。横版适合投屏，竖版适合手机。 |
 | 网站部署 | `rui-site.zip` | 解压后上传站点内容。双端展示从 `pair.html` 进入，单端浏览从 `index.html` 进入。 |
 | 修改和交接 | `rui-source.zip` | 解压后阅读 `HANDOFF.md`，内含源码、媒体、测试、构建脚本及技术说明。 |
 
@@ -27,7 +28,7 @@
 ## 上传到静态网站
 
 1. 先确认机构允许对外展示所含录音、视频、品牌等素材。希望只给合作方看时，可在服务器端限制访问。演示角色切换不提供身份认证。
-2. 在网站下建一个独立目录，例如 `/rui-demo/`。解压 `rui-site.zip`，把 `index.html`、`pair.html`、`rui.css`、`rui.js` 和完整的 `media/` 同级放进新目录。保留已有站点和旧演示，不必上传源码包、离线文件或导览片。
+2. 在网站下建一个独立目录，例如 `/rui-demo/`。解压 `rui-site.zip`，把 `index.html`、`pair.html`、`rui.css`、`rui.js` 和完整的 `media/` 同级放进新目录。保留已有站点和旧演示，无需上传源码包、离线文件、图册或导览片。
 3. 使用 HTTPS。让 MP3 和 MP4 分别以 `audio/mpeg` 和 `video/mp4` 返回，支持字节范围请求。允许页面加载本站脚本、样式和同源子页面。站点无需安装 Node.js 或数据库。
 4. 将下面示例的 `example.com` 换成自己的域名。双端用 `https://example.com/rui-demo/pair.html#booking`，用户端用 `https://example.com/rui-demo/index.html#user/today`，管理端用 `https://example.com/rui-demo/index.html#admin/home`。
 5. 在新打开的浏览器中提交一条虚构预约并在另一端查看，再试播音频、拖动进度、切换视频。若拖动总是回到开头，可检查下面的请求是否返回 `206 Partial Content` 和正确的 `Content-Range`。
