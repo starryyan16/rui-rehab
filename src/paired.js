@@ -5,11 +5,24 @@ const isClientPane=paired==="user";
 function relay(kind,value=""){
   if(paired)parent.postMessage({channel:"rui-pair",kind,value},"*");
 }
+function sendDemoStep(a,result){
+  // Send only a stage code. No answers, identifiers or media are copied into the presenter.
+  let key=({submit:"submitted",confirm:"confirmed",reschedule:"moved",cancel:"canceled",hold:"held",plan:"adopted",feedback:"recorded"})[a.type];
+  if(a.type==="profile")key=a.screen.some(Boolean)?"flagged":me().approved?"approved":"intake";
+  if(a.type==="report"&&a.kind==="身体不适")key="paused";
+  if(a.type==="review"){
+    const p=R.profile(result.state,a.uid);
+    key=a.decision!=="continue"?"keep":R.eligible(p)?"approved":"wait";
+  }
+  if(a.type==="session"&&a.ended)key="course";
+  if(a.type==="publish")key=result.state.published.includes(a.content)?"visible":"hidden";
+  if(key)relay("progress",key);
+}
 function showScene(scene){
-  if(!["home","booking","review","content","campaign"].includes(scene))return;
+  if(!["home","booking","review","content","campaign","intake","training"].includes(scene))return;
   if($("sheet").open)hideSheet();
   if(isClientPane){
-    ui.uid=scene==="campaign"?"u-d":"u-a";
+    ui.uid=scene==="campaign"?"u-d":scene==="intake"?"u-b":"u-a";
     if(scene==="booking"){
       navigate("visits",true);return bookSheet();
     }
@@ -19,8 +32,21 @@ function showScene(scene){
     }
     navigate("today",true);
     if(scene==="review")return me().pause?safety():reportSheet(true);
+    if(scene==="intake"){
+      if(R.eligible(me())){relay("progress","approved");return safety();}
+      return intake();
+    }
+    if(scene==="training"){
+      if(!R.eligible(me())){relay("progress","wait");return safety();}
+      if(R.rest(me(),today)){relay("progress","off");return navigate("plan",true);}
+      return aiSheet();
+    }
   }else{
-    ui.role=scene==="review"?"pro":"admin";
+    ui.role=["review","training","intake"].includes(scene)?"pro":"admin";
+    if(scene==="intake")return reviewFilter("assessment");
+    if(scene==="training"){
+      navigate("users",false);return userDetail("u-a",true);
+    }
     if(scene==="booking")return bookFilter("pending");
     if(scene==="review")return reviewFilter("pause");
     navigate(scene==="content"?"library":scene==="campaign"?"campaign":"home",false);

@@ -80,6 +80,15 @@ iframe{display:block;width:100%;height:100%;border:0;background:#f6f7fb;outline:
  header{padding-inline:10px;gap:3px}
  .button{padding:5px 0;min-width:34px}
 }
+@media(max-width:1119px){
+ header{flex-wrap:wrap}
+ .stage{display:contents}
+ #hint[data-guide]{display:block;order:4;flex:0 0 100%;text-align:center;max-width:none;font-size:.85rem;margin-top:3px;overflow-wrap:anywhere}
+}
+@media(max-width:350px){
+ .flip button{padding-inline:8px}
+ .scenario select{max-width:116px}
+}
 @media(prefers-reduced-motion:reduce){.pane.attention{animation:none}}
 </style>
 </head>
@@ -96,6 +105,8 @@ iframe{display:block;width:100%;height:100%;border:0;background:#f6f7fb;outline:
     <label class="scenario"><select aria-label="演示场景" id="scenario">
       <option value="home">自由体验</option>
       <option value="booking">预约到店</option>
+      <option value="intake">建档审核</option>
+      <option value="training">居家跟练</option>
       <option value="review">不适复核</option>
       <option value="content">科普上下架</option>
       <option value="campaign">打卡领取</option>
@@ -119,7 +130,25 @@ iframe{display:block;width:100%;height:100%;border:0;background:#f6f7fb;outline:
 "use strict";
 const main=document.querySelector("main");
 const admin=document.querySelector("#admin-window"),user=document.querySelector("#user-window");
-const hints={home:"在任一端操作，另一端会同步显示。",booking:"用户端提交意向，管理端确认到店时间。",review:"模拟上报不适，再由专业负责人签署。",content:"管理端调整上架状态，用户端查看列表。",campaign:"用许念的演示资格体验领取和预约。"};
+const select=document.querySelector("#scenario"),hint=document.querySelector("#hint");
+const hints={
+  home:"在任一端操作，另一端会同步显示。",
+  booking:"在用户端选择项目和时间，提交预约。",
+  intake:"用周知晴的虚构档案完成四步建档。",
+  training:"在用户端选择方便的时段，预览本周安排。",
+  review:"在用户端模拟上报身体不适。",
+  content:"在管理端上架或下架一条科普。",
+  campaign:"用许念的演示资格体验领取和预约。"
+};
+const bookingSteps={submitted:"意向已提交，请在管理端确认到店时间。",moved:"已申请改期，等待管理端确认。",confirmed:"时间已确认，在用户端可查看预约进程。",canceled:"已取消预约。双方都可以查看历史记录。"};
+const steps={
+  booking:bookingSteps,
+  intake:{intake:"建档已提交，请由专业负责人模拟签署。",flagged:"问答有待核实项，暂不能批准方案。",keep:"已暂缓，当前用户还不能开始训练。",approved:"已通过演示审核，可在用户端查看计划。",wait:"仍需完成专业评估，请查看安全建档。"},
+  training:{adopted:"安排已采用，在用户端打开课程体验跟练。",course:"录音已结束，可以记录本次感受。",recorded:"已记录感受，专业负责人可查看训练摘要。",wait:"训练暂不可用，请查看授权与专业评估。",off:"今天是休息日，可查看本周安排。",paused:"训练已暂停，请选择不适复核场景。"},
+  review:{paused:"已暂停。请在管理端核实反馈并模拟复核。",keep:"已记录暂缓意见，训练继续暂停。",approved:"模拟复核完成，可在用户端查看当前状态。",wait:"已完成复核，仍需等待方案批准。"},
+  content:{hidden:"已下架。用户端列表已同步更新。",visible:"已上架。在用户端可以打开内容。",submitted:"已通过科普内容预约，可核对来源。"},
+  campaign:{...bookingSteps,held:"已保留活动资格，可在用户端预约。"}
+};
 function target(side){return side==="user"?user:admin;}
 function show(side,flash=false){
   main.dataset.visible=side;
@@ -131,13 +160,23 @@ function show(side,flash=false){
   pane.classList.remove("attention");void pane.offsetWidth;pane.classList.add("attention");
 }
 function post(side,data){target(side).contentWindow.postMessage({channel:"rui-pair",...data},"*");}
-document.querySelector("#scenario").addEventListener("change",e=>{
-  const value=e.target.value;
-  if(!Object.hasOwn(hints,value))return;
-  document.querySelector("#hint").textContent=hints[value];
+function activate(value,write){
+  if(!Object.hasOwn(hints,value))value="home";
+  select.value=value;hint.textContent=hints[value];
+  hint.toggleAttribute("data-guide",value!=="home");
   post("admin",{kind:"scene",value});post("user",{kind:"scene",value});
-  show(["booking","review","campaign"].includes(value)?"user":"admin");
+  show(["booking","intake","training","review","campaign"].includes(value)?"user":"admin");
+  if(write){
+    try{history.replaceState(null,"",value==="home"?location.href.split("#")[0]:"#"+value);}catch{}
+  }
+}
+select.addEventListener("change",e=>activate(e.target.value,true));
+window.addEventListener("load",()=>{
+  if(location.hash)activate(location.hash.slice(1),false);
+  else select.value="home";
 });
+window.addEventListener("hashchange",()=>activate(location.hash.slice(1),false));
+matchMedia("(max-width:1039px)").addEventListener?.("change",()=>show(main.dataset.visible));
 document.querySelectorAll(".flip button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.switch)));
 window.addEventListener("message",event=>{
   const msg=event.data;
@@ -145,6 +184,11 @@ window.addEventListener("message",event=>{
   const from=event.source===admin.contentWindow?"admin":event.source===user.contentWindow?"user":"";
   if(!from)return;
   if(msg.kind==="storage"){document.querySelector("#warning").hidden=false;return;}
+  if(msg.kind==="progress"){
+    const stage=steps[select.value];
+    if(stage&&Object.hasOwn(stage,msg.value))hint.textContent=stage[msg.value];
+    return;
+  }
   if(!["cross-admin","cross-review","cross-user","as-patient","new-visit"].includes(msg.kind))return;
   const to=from==="admin"?"user":"admin";
   show(to,true);post(to,{kind:msg.kind,value:msg.value});

@@ -83,6 +83,7 @@ function act(change,{keep=false,silent=false,update=true}={}){
     if(!memoryOnly){localStorage.setItem(key,next);raw=next;}
     data=result.state;
   }catch{setError("未能保存。请检查浏览器的存储权限或剩余空间。");return false;}
+  if(paired)sendDemoStep(change,result);
   if(!keep)hideSheet();
   if(update)render();
   if(!silent)toast(result.message);
@@ -116,6 +117,8 @@ function readExternal(){
   }
   const form=$("dialog-form");
   const appointment=$("sheet").dataset.booking||form?.dataset.editing;
+  const live=next.revision>0&&!ui.patient&&ui.role==="pro"&&form?.dataset.trackUser;
+  const openDetails=live&&[...form.querySelectorAll("details")].map(node=>node.open);
   const keepDraft=wasOpen&&next.revision>0&&observeDraft&&JSON.stringify(observeDraft(data))===JSON.stringify(observeDraft(next));
   const keepArticle=$("sheet").dataset.content&&next.revision>0&&(!ui.patient||next.published.includes($("sheet").dataset.content));
   const keepAudio=playing&&same&&R.allowed(same,R.today())&&same.approval===previous?.approval&&same.daily.includes(playing.id)&&next.revision>0;
@@ -133,6 +136,11 @@ function readExternal(){
   }else render();
   if(keepDraft)form.dispatchEvent(new Event("rui-refresh"));
   if(keep||editing)return;
+  if(live&&R.profile(data,live)){
+    userDetail(live,true);
+    $("dialog-form").querySelectorAll("details").forEach((node,i)=>node.open=!!openDetails[i]);
+    return;
+  }
   if(appointment&&R.booking(data,appointment)&&(!ui.patient||R.booking(data,appointment).uid===ui.uid)){
     showBooking(appointment,"已同步其他页面的最新预约状态");
   }else if(!next.revision)toast("本机演示已重置");

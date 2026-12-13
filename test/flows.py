@@ -565,6 +565,57 @@ def memory_only(ctx,p):
     assert p.locator(".stats strong").nth(2).inner_text()=="5"
     p.reload(wait_until="load")
     assert p.locator(".stats strong").nth(2).inner_text()=="4"
+def guided_pair(ctx,p):
+    p.goto(urljoin(BASE,"pair.html#intake"),wait_until="load")
+    staff=p.frame(name="rui-demo-admin");client=p.frame(name="rui-demo-user")
+    for view in (staff,client):assert view is not None
+    expect(p.locator("#scenario")).to_have_value("intake")
+    expect(client.locator("#sheet-title")).to_have_text("安全建档")
+    expect(client.locator("#sheet")).to_contain_text("周知晴")
+    for _ in range(4):save(client)
+    expect(p.locator("#hint")).to_contain_text("建档已提交")
+    click(client,"cross-review:u-b")
+    expect(staff.locator("#sheet-title")).to_have_text("方案审核")
+    approve(staff)
+    expect(p.locator("#hint")).to_contain_text("已通过演示审核")
+    expect(client.locator('[data-act="course:breath"]').first).to_be_visible()
+    p.locator("#scenario").select_option("training")
+    expect(staff.locator("#sheet")).to_contain_text("今日完成")
+    expect(client.locator("#sheet-title")).to_have_text("AI 安排")
+    save(client);save(client)
+    expect(staff.locator("#sheet")).to_contain_text("08:00、20:30")
+    expect(p.locator("#hint")).to_contain_text("安排已采用")
+    click(client,"course:breath");click(client,"play:breath")
+    client.wait_for_function("document.querySelector('#audio')?.currentTime>.1")
+    client.locator("#audio").evaluate("el=>{el.currentTime=el.duration-.3}")
+    expect(client.locator("#sheet-title")).to_have_text("本次训练完成")
+    expect(staff.locator("#sheet")).to_contain_text("1 / 2 节")
+    click(client,"feedback:breath|刚好")
+    expect(staff.locator("#sheet")).to_contain_text("刚好")
+    expect(p.locator("#hint")).to_contain_text("已记录感受")
+    snap(p,"pair-training")
+    p.reload(wait_until="load")
+    expect(p.locator("#scenario")).to_have_value("training")
+    client=p.frame(name="rui-demo-user")
+    expect(client.locator("#sheet-title")).to_have_text("AI 安排")
+    for width in [320,375,390,540,740,768,1024,1040,1119,1280]:
+        p.set_viewport_size({"width":width,"height":840})
+        assert p.locator("header").evaluate("h=>h.scrollWidth<=h.clientWidth+1"),width
+        assert p.locator("#hint").is_visible()
+        if width in (320,390):snap(p,"pair-guided-"+str(width))
+    p.set_viewport_size({"width":390,"height":820})
+    p.locator("#scenario").select_option("booking")
+    expect(client.locator("#sheet-title")).to_have_text("预约到店")
+    click(client,"pick-time:15:00");field(client,"contact").check();save(client)
+    expect(p.locator("#hint")).to_contain_text("意向已提交")
+    id=snapshot(client)["bookings"][-1]["id"]
+    click(client,"cross-admin:"+id)
+    staff=p.frame(name="rui-demo-admin")
+    expect(staff.locator("#sheet-title")).to_have_text("预约详情")
+    click(staff,"confirm:"+id);save(staff)
+    expect(p.locator("#hint")).to_contain_text("时间已确认")
+    p.locator('[data-switch=user]').click()
+    expect(client.locator("#sheet .chip")).to_have_text("已确认")
 def pair_flow(ctx,p):
     click(p,"about")
     p.locator(".pair-link").click()
@@ -615,7 +666,7 @@ def pair_flow(ctx,p):
     expect(client.locator("#page")).to_have_attribute("data-page","today")
     p.locator("#exit").click()
     expect(p.locator("#page")).to_have_attribute("data-page","home")
-flows=[pair_flow,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
+flows=[pair_flow,guided_pair,memory_only,calendar_flow,followup_flow,booking_flow,safety_flow,intake_flow,plan_flow,audio_flow,player_failures,midnight,library_flow,campaign_flow,two_tabs,concurrent_forms,mobile_flow,resilience]
 errors=[]
 def run():
     failed=[]
@@ -623,7 +674,7 @@ def run():
         browser=pw.chromium.launch(channel="chrome",headless=True,args=["--mute-audio"])
         for flow in flows:
             if len(sys.argv)>1 and flow.__name__ not in sys.argv[1:]:continue
-            if flow==pair_flow and BASE.endswith("rui-demo.html"):continue
+            if flow in [pair_flow,guided_pair] and BASE.endswith("rui-demo.html"):continue
             if flow==player_failures and BASE.startswith("file:///"):continue
             ctx=browser.new_context(viewport={"width":1366,"height":860},locale="zh-CN",timezone_id="Asia/Shanghai",reduced_motion="reduce")
             ctx.set_default_timeout(4800)

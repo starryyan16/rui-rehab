@@ -17,7 +17,7 @@ function users(){
     ${ui.role==="desk"?"":filters([["","全部"],"方案已批准","待评估","暂停待复核","待复核","待授权"],ui.filters.type,"user-filter")}
     <div id="user-results">${userRows()}</div></section></div>`;
 }
-function userDetail(id){
+function userDetail(id,track=false){
   const p=R.profile(data,id);
   const records=activeBookings().filter(b=>b.uid===p.id).sort((a,b)=>R.when(b).localeCompare(R.when(a)));
   const review=p.requested||p.pause;
@@ -31,6 +31,11 @@ function userDetail(id){
     ${records.length?records.slice(0,6).map(visitItem).join(""):hint("暂无有效预约。")}</div>
     ${ui.role!=="desk"?btn("查看该用户的演示页面","as-patient:"+p.id,"soft wide","phone"):""}
     </div>`);
+  if(track&&ui.role==="pro"&&!ui.patient){
+    const form=$("dialog-form");form.dataset.trackUser=id;
+    const summary=form.querySelector("details");
+    if(summary)summary.open=true;
+  }
 }
 function reviews(){
   const list=reviewList(),tech=techList(),filter=ui.filters.review;
