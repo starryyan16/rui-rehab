@@ -114,6 +114,7 @@ function handle(cmd){
     case "account":return account();
     case "identity":case "as-patient":return chooseIdentity(arg);
     case "about":return about();
+    case "display":return displaySettings();
     case "walkthrough":return walkthrough();
     case "walk":return walk(arg);
     case "reset":return resetSheet();

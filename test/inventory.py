@@ -65,8 +65,26 @@ def views(ctx,p,issues):
                 for section in ["#toolbar","#page","#dock"]:
                     check_layout(p.locator(section),title+" "+section,issues)
                 if size in [390,1280] and view in ["users","appointments","reviews","records","visits","library","campaign","mine","log"]:
-                    snap(p,mode+str(size)+"-"+view)
+                    snap(p,("large-" if p.locator(".large-type").count() else "")+mode+str(size)+"-"+view)
         print("views",size,"issues",len(issues))
+def large_type(ctx,p,issues):
+    p.goto(BASE,wait_until="load")
+    click(p,"about");click(p,"display")
+    p.locator('input[name=font][value=large]').check()
+    p.locator('input[name=contrast]').check()
+    p.locator('input[name=reduce]').check()
+    save(p)
+    p.reload(wait_until="load")
+    assert p.locator("html.large-type.high-contrast.fewer-effects").count()==1
+    views(ctx,p,issues)
+    p.set_viewport_size({"width":320,"height":640})
+    p.goto(BASE+"#user/today")
+    snap(p,"large-today")
+    for code in ["safety","new-book","ai","course:breath","discomfort","account","about"]:
+        click(p,code)
+        check_layout(p.locator(".sheet-inside"),"large "+code,issues)
+        if code=="new-book":snap(p,"large-book")
+        click(p,"close")
 def store_flow(ctx,p,issues):
     p.goto(BASE+"#user/today",wait_until="load")
     id=start_book(p)
@@ -108,7 +126,7 @@ def run():
     errors=[];issues=[]
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="chrome",headless=True,args=["--mute-audio"])
-        for flow in [inventory,views,store_flow]:
+        for flow in [inventory,views,store_flow,large_type]:
             if len(sys.argv)>1 and flow.__name__ not in sys.argv[1:]:continue
             ctx=browser.new_context(viewport={"width":1366,"height":860},locale="zh-CN",timezone_id="Asia/Shanghai",reduced_motion="reduce")
             ctx.set_default_timeout(6000)

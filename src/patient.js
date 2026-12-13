@@ -6,7 +6,7 @@ function patientOverview(){
   const subtitle=next?`阶段一 · 基础感知　${R.clock(R.courses[next].duration)}`:dayOff?"休息日不影响连续记录。":available?"可以在记录中回顾本次训练。":p.pause?"请等待专业人员复核。":"请先核对建档及方案状态。";
   const primary=next?btn(resumePoint(next)>0?"继续跟练":"开始跟练","course:"+next,"primary","play"):R.eligible(p)?btn("查看记录","nav:records","primary","chart"):btn("查看状态","safety","soft","shield");
   return `<section class="panorama patient-hero">${lakeArt}<div class="scenery-text">
-    <div class="dateline">${R.md(today)} ${R.weekday(today)} · ${h(p.name)}，${greeting()}</div>
+    <div class="dateline">${R.md(today)}<span class="greeting-weekday"> ${R.weekday(today)}</span> · ${h(p.name)}，<span class="salute">${greeting()}</span></div>
     <h2>${h(title)}</h2><p>${h(subtitle)}</p>${primary}
     </div></section>`;
 }
@@ -138,5 +138,5 @@ function mine(){
     ${row("nav:records","训练记录","","chart","mint")}</section>
     ${safetyActions()}</div>
     <div class="stack">${campaignCard()}
-    <section class="panel">${row("about","关于 rui","演示说明及数据范围","info","grey")}</section></div></div></div>`;
+    <section class="panel">${row("display","显示设置","大字、对比度与动效","gear","blue")}${row("about","关于 rui","演示说明及数据范围","info","grey")}</section></div></div></div>`;
 }

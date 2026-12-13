@@ -6,7 +6,7 @@
 .panorama:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(54,99,162,.06);pointer-events:none}
 .lake{position:absolute;top:0;right:0;height:100%;width:max(80%,700px);z-index:-2}
 .scenery-text{padding:clamp(22px,1.9vw,34px) clamp(25px,2.5vw,44px);width:100%;position:relative}
-.dateline{font-weight:500;font-size:.94rem;line-height:1.4;color:#526785}
+.dateline{font-weight:500;font-size:.94rem;line-height:1.4;color:#445a78}
 .scenery-text h2{font-size:clamp(2rem,2.36vw,2.68rem);font-weight:700;line-height:1.23;letter-spacing:-.038em;margin-top:7px}
 .stats{display:flex;margin-top:clamp(20px,1.95vw,35px);align-items:stretch}
 .stats button{flex-direction:column;gap:4px;align-items:flex-start;justify-content:flex-start;position:relative;padding:1px clamp(18px,2.15vw,37px) 0;min-width:96px;border-radius:10px}
@@ -24,10 +24,10 @@
 .week small{font-size:.83rem;line-height:1.45}
 .week b{font-size:1.28rem;font-weight:600;line-height:1.27;letter-spacing:-.03em}
 .date-dot{border-radius:50%;width:4px;height:4px;background:transparent;flex-shrink:0;margin-top:2px}
-.date-dot.has{background:#5994f8}
+.date-dot.has{background:#2871de}
 .week .today{color:var(--blue);background:var(--blue-soft)}
 .week .today small{color:var(--blue)}
-.week [aria-pressed=true]{background:linear-gradient(#347fff,#1963ed);color:white;box-shadow:0 4px 10px #2468d325}
+.week [aria-pressed=true]{background:linear-gradient(#236ae9,#165ee4);color:white;box-shadow:0 4px 10px #2468d325}
 .week [aria-pressed=true] small{color:#fff}
 .week [aria-pressed=true] .date-dot.has{background:#fff}
 .agenda .agenda-list{border-top:1px solid var(--line)}

@@ -325,3 +325,57 @@ body:has(#shell.paired){padding:0;background:var(--canvas)}
  .mode-label{font-size:.93rem;background:none;color:#315c9c}
  .paired #dock{bottom:calc(11px + var(--safe-bottom))}
 }
+
+/* Accessible reading options. OS preferences cannot be disabled inside the demo. */
+.appearance-example{padding:18px 20px;background:#f1f5fa;border-radius:16px;font-size:15px}
+.appearance-example.enlarged{font-size:17px}
+.appearance-example.strong{background:#fff;color:#111a2d;border:1px solid #576476}
+.appearance-example.strong p{color:#1c314b}
+.appearance-example strong{font-size:1.26em}
+.appearance-example p{margin-top:5px}
+html.large-type{font-size:106.25%}
+html.large-type .role-label{font-size:.8rem}
+html.high-contrast{
+  --ink:#081426;--muted:#37455c;--secondary:#27374d;--blue:#0047c7;--line:#b9c3d5;--edge:#9eabbf;--risk:#962e17;
+  --green:#045538;--gold:#6a3a02;--purple:#492d89;--subtle:#ebeff8
+}
+.high-contrast .panorama{background:#eff6ff}
+.high-contrast .scenery-text{background:linear-gradient(90deg,#f6fafff5,#f0f6ffcc 48%,#eff5ff40 79%)}
+.high-contrast .stats button span,.high-contrast .dateline,.high-contrast .patient-hero .scenery-text p{color:#172d4d}
+.high-contrast .nav-item[aria-current],.high-contrast .week [aria-pressed=true]{background:var(--blue)}
+.high-contrast #dock,.high-contrast .bloom>div{background:white;border-color:#acb7cd}
+.high-contrast input:not([type=range]),.high-contrast textarea,.high-contrast select,.high-contrast .search{border-color:#8193af}
+.high-contrast .chip,.high-contrast .btn:not(.text,.subtle),.high-contrast .filters button{outline:1px solid currentColor;outline-offset:-1px}
+.high-contrast :focus-visible:not(main){outline:3px solid #003cba!important;outline-offset:3px!important}
+.high-contrast .filters button[aria-pressed=true]{background:var(--blue);color:#fff}
+.high-contrast .row-text strong,.high-contrast .name-unit strong{font-weight:600}
+.fewer-effects *,.fewer-effects *:before,.fewer-effects *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.fewer-effects button:active:not(:disabled){transform:none}
+.fewer-effects .flower{transform:scale(.86)}
+@media(max-width:1199px){.large-type .stats button{padding-inline:13px}.large-type .stats button:first-child{padding-left:0}}
+@media(max-width:820px){
+  .large-type .demo-badge{display:none}
+  .large-type .tools .plus-book{padding-inline:11px}
+}
+@media(max-width:560px){
+  .large-type .stats button{padding-inline:2px}
+  .large-type .stats button span{font-size:clamp(12px,3.2vw,.81rem)}
+  .large-type .week-arrows .ib{width:35px}
+  .large-type .scenery-text .dateline{font-size:.77rem}
+  .large-type .stats button span,.large-type .stats button strong{letter-spacing:-.01em}
+  .large-type .mode button{padding-inline:8px}
+  .large-type .month-grid{gap:3px}
+  .large-type .plan-day{grid-template-columns:58px 1fr max-content}
+  .large-type .person-row .avatar{width:36px;height:36px}
+}
+.salute{white-space:nowrap}
+@media(max-width:377px){
+  .greeting-weekday{display:none}
+  .patient-hero .dateline{max-width:82%}
+  .large-type .mode button .i,.large-type .agenda-heading .month,.large-type .person-row .avatar{display:none}
+  .large-type .appt-row .avatar{width:29px;height:29px}
+  .large-type .chip{font-size:.711rem;padding-inline:7px}
+  .large-type .stack.tight{gap:13px}
+  .large-type .shortcuts button>span:not(.box-icon){font-size:.764rem}
+  .large-type .quick-apps button{font-size:.757rem}
+}

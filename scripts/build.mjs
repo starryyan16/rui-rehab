@@ -19,6 +19,7 @@ export async function legacy(){
   if(scripts.length!==6)throw Error("Check source module loader");
   let js=scripts.join("\n");
   const patches=[
+    ['<div class="wrap" tabindex="0" aria-label="结果表格">','<div class="wrap" role="region" tabindex="0" aria-label="结果表格">'],
     ['const key = "jinluo-preview-v1";','const key = "rui-pair-commerce-v1";'],
     ['function go(id) { if (location.hash === "#"+encodeURIComponent(id)) loadRoute(); else location.hash = encodeURIComponent(id); }',
       'function go(id) { parent.postMessage({type:"rui-route",id},"*"); }'],
@@ -45,7 +46,7 @@ export async function sources(){
   const css=await joinAll(["base","views","sheet","mobile"].map(k=>"src/"+k+".css"));
   const html=await read("src/index.html");
   const logic=await joinAll(["upstream/admin/catalog.js","upstream/admin/appointment-projects.js",
-    ...["imported","model","art","lake","store","core","dashboard","booking","management","library","patient","planning","safety","player","modules","paired","navigation","app"].map(k=>"src/"+k+".js")]);
+    ...["imported","model","art","lake","store","core","dashboard","booking","management","library","patient","planning","safety","player","modules","paired","display","navigation","app"].map(k=>"src/"+k+".js")]);
   const js='(function(){\n"use strict";\nconst MEDIA={};\nconst STANDALONE=false;\nconst ADMIN_SOURCE='+JSON.stringify(await legacy())+';\n'+logic+'\n})();\n';
   new Script(js,{filename:"rui.js"});
   const pair=await read("src/pair.html");
