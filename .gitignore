@@ -7,3 +7,5 @@ review/
 *.zip
 __pycache__/
 *.pyc
+
+delivery/

@@ -11,6 +11,9 @@ BASE=os.environ.get("RUI_TEST_URL","http://127.0.0.1:8768/rui/")
 if "--file" in sys.argv:
     sys.argv.remove("--file")
     BASE=(ROOT/"site"/"index.html").as_uri()
+if "--offline" in sys.argv:
+    sys.argv.remove("--offline")
+    BASE=(ROOT/"delivery"/"rui-demo.html").as_uri()
 assert BASE.startswith(("http://127.0.0.1:", "file:///"))
 OUT.mkdir(exist_ok=True)
 def snapshot(page):
@@ -424,6 +427,7 @@ def run():
         browser=pw.chromium.launch(channel="chrome",headless=True,args=["--mute-audio"])
         for flow in flows:
             if len(sys.argv)>1 and flow.__name__ not in sys.argv[1:]:continue
+            if flow==pair_flow and BASE.endswith("rui-demo.html"):continue
             ctx=browser.new_context(viewport={"width":1366,"height":860},locale="zh-CN",timezone_id="Asia/Shanghai",reduced_motion="reduce")
             ctx.set_default_timeout(4800)
             p=ctx.new_page()
