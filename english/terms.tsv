@@ -1,0 +1,859 @@
+工作台	Workbench
+产品导航	Product Navigation
+功能菜单	Main Menu
+已打开页面	Open Pages
+项目预约	Appointments
+客户列表	Clients
+收银开单	Checkout
+库存管理	Inventory
+演示管理员	Demo Administrator
+个人中心	My Profile
+企业信息	Company
+人员管理	Staff Management
+基本设置	General Settings
+用户日志	User Logs
+支付管理	Payments
+应用中心	App Centre
+数据总览	Overview
+收银订单	Sales and Orders
+预约排控	Scheduling
+客户管理	Client Management
+商品库存	Stock and Products
+数据统计	Analytics
+营销应用	Marketing
+核心设置	Business Settings
+店务工具	Store Tools
+示例南塘店（门店）	Demo Nantang Branch
+示例江北店（门店）	Demo Jiangbei Branch
+状态	Status
+已预约	Booked
+一管通	Clinic
+主页	Home
+折叠菜单	Toggle Menu
+远程协助	Remote Assistance
+本地演示	Offline Demo
+通知	Notifications
+下载	Downloads
+全屏	Full Screen
+刷新	Refresh
+帮助	Help
+二维码	QR Code
+显示设置	Display Settings
+关闭	Close
+待到店预约	Appointments Awaiting Arrival
+订单管理	Orders
+待审核订单	Orders Awaiting Review
+待审核	Pending Review
+员工审核	Staff Approvals
+待审核员工	Staff Awaiting Approval
+操作日志	Activity Log
+待处理	To Do
+快捷入口	Shortcuts
+设置快捷入口	Edit Shortcuts
+还没有快捷入口。	No shortcuts yet.
+最近操作	Recent Activity
+查看操作日志	View Activity Log
+日志内容	Activity Details
+日志日期	Log Date
+本地新增、修改及导出记录会显示在这里。	Records you add, edit or export here will appear in this log.
+取消	Cancel
+确定	Confirm
+操作失败，请重试	Something went wrong. Please try again.
+请选择客户	Select a client
+客户搜索	Client Search
+可搜索客户姓名	Search by client name
+手机号	Mobile Number
+卡号	Card Number
+搜索客户	Find Client
+选择客户	Select Client
+新增客户	New Client
+品项名称	Item Name
+单价	Unit Price
+数量	Quantity
+金额	Amount
+操作	Actions
+移除	Remove
+本单还没有品项	No items added yet
+添加项目、商品或卡项后即可结算。	Add a service, product or pass to check out.
+本次开单	Current Sale
+添加品项	Add Item
+应收金额	Total Due
+确认结算	Confirm Checkout
+导出日志	Export Log
+文件名称	File Name
+文件类型	File Type
+已完成	Completed
+创建人	Created By
+创建日期	Created Date
+导出	Export
+已导出	Exported
+条记录	records
+客户姓名	Client Name
+未找到匹配的客户，请检查姓名、手机号或卡号。	No clients found. Check the name, mobile number or card number.
+所属门店	Assigned Branch
+请选择客户和品项	Select a client and add at least one item.
+结算将生成本地演示订单。	Checkout creates a local demo order.
+订单编号	Order ID
+消费门店	Sales Branch
+消费类型	Sale Type
+演示结算	Demo Checkout
+消费内容	Purchase Details
+实收金额	Amount Paid
+欠款金额	Outstanding Amount
+耗卡金额	Pass Redemption Value
+收银日期	Checkout Date
+总消费	Total Spend
+到店次数	Visit Count
+上次消费	Last Purchase
+生成演示订单	Create Demo Order
+演示订单已生成	Demo order created.
+已刷新	Refreshed
+切换门店	Switch Branch
+门店已切换	Branch switched.
+账号	Account
+快捷入口已更新	Shortcuts updated.
+暂无公告	No announcements
+全部已读	Mark All as Read
+当前环境不支持全屏	Full screen is unavailable here.
+此功能需要配置远程协助服务。	Remote assistance requires a configured support service.
+在左侧切换主页或一管通。演示记录保存在当前浏览器。	Use the sidebar to switch between Home and Clinic. Demo records are saved in this browser.
+线上预约二维码	Online Booking QR Code
+姓名	Name
+保存	Save
+设置	Settings
+设置已保存	Settings saved.
+消费类容	Legacy Purchase Details
+启用	Active
+员工管理	Staff Directory
+在职	Employed
+部门	Department
+期末成本	Closing Stock Cost
+期末数量	Closing Quantity
+单位成本	Unit Cost
+剩余量	Remaining
+总量	Total Units
+用量	Usage
+日志类型	Log Type
+演示操作	Demo Activity
+门店	Branch
+应用	Application
+员工	Staff
+商品编号	SKU
+仓库	Warehouse
+调出门店	Source Branch
+调入门店	Destination Branch
+实盘数量	Counted Quantity
+请填写有效的库存数量。	Enter a valid stock quantity.
+请先在库存管理中登记所选仓库和商品编号。	Register this SKU at the selected warehouse or branch first.
+请选择另一个已登记该商品的调入仓库。	Choose another destination where this SKU is registered.
+库存数量	Stock Quantity
+库存不足，请减少数量后重试。	There is insufficient stock. Reduce the quantity and try again.
+开启	On
+全部	All
+请选择	Select an option
+排序	Sort
+权重	Weight
+比例	Rate
+成本	Cost
+价格	Price
+人数	Headcount
+天数	Days
+关键字	Keyword
+最小值	Minimum Value
+库存预警	Low-stock Alert
+预警值	Alert Threshold
+共	Total
+条	rows
+每页	Per page
+每页条数	Rows per Page
+上一页	Previous
+下一页	Next
+详情	Details
+已确认	Confirmed
+设置额度预警	Set Usage Alert
+编辑	Edit
+取消预约	Cancel Appointment
+拒绝	Reject
+预览短信	Preview SMS
+选择	Select
+员工姓名	Staff Name
+没有符合条件的记录	No matching records
+调整关键词或筛选条件后再查询。	Change your search term or filters and try again.
+选择本页待审核记录	Select all pending rows on this page
+结果表格	Results Table
+搜索本页记录	Search these records
+最小	Minimum
+查询	Search
+重置	Reset
+分布	Distribution
+日期	Date
+全部日期	All Dates
+今天	Today
+明天	Tomorrow
+预约状态快捷筛选	Quick Appointment Status Filters
+全部状态	All Statuses
+待到店	Awaiting Arrival
+已到店	Arrived
+已取消	Cancelled
+批量审核通过	Approve Selected
+批量拒绝	Reject Selected
+已拒绝	Rejected
+下载模板	Download Template
+导入	Import
+统计明细	Report Details
+记录明细	Records
+保存设置	Save Settings
+预览预约表单	Preview Booking Form
+模块视图	Module View
+草稿	Draft
+项目	Service
+制单日期	Document Date
+申请日期	Request Date
+首次寄存日期	First Deposit Date
+更新日期	Updated Date
+编辑记录	Edit Record
+请填写	Enter
+上班时间	Shift Start
+下班时间	Shift End
+下班时间应晚于上班时间。	Shift end must be later than shift start.
+请选择不同的调出门店和调入门店。	Choose different source and destination branches.
+更新	Update
+新增	Add
+记录	record
+记录已保存	Record saved.
+引号格式有误，请使用模板重新保存。	quotes are invalid. Save the file again using the template.
+中有未闭合的引号。	contains an unclosed quotation mark.
+请选择包含表头和数据行的	Choose a file with a header and data rows
+每次最多可导入	You can import up to
+条记录。	records.
+表头与模板不符，请核对列名及必填字段。	headers do not match the template. Check the column names and required fields.
+第	Row
+行的	contains an invalid
+无效。	is invalid.
+列数	Column Count
+是	Yes
+否	No
+使用本页模板填写记录并保存为	Complete the template for this page and save it as
+导入前会验证整个文件。	The file is validated before import.
+文件	File
+请选择不超过	Choose a non-empty file under
+的非空	non-empty
+文件。	file.
+已导入	Imported
+开放线上预约	Enable Online Booking
+请先开启线上预约	Enable online booking first.
+预约提示	Booking Instructions
+可预约天数	Booking Window (Days)
+请填写姓名、项目和可预约范围内的日期。	Enter a name, a service and a date within the booking window.
+通过预约表单新增预约	Created an appointment through the booking form
+预约已生成，可在项目预约中查看	Appointment created. View it in Appointments.
+记录详情	Record Details
+离职	Former Employee
+离职时间	Departure Date
+已领取	Collected
+当前寄存数量	Quantity Held
+已更新	Updated
+导入模板	Import Template
+请先选择待审核记录	Select records awaiting review first.
+确认取消	Cancel the appointment for
+的预约？取消后仍可在「已取消」中查看记录。	? You can find the record under Cancelled.
+收件范围	Recipient Group
+全部客户	All Clients
+客户类型	Client Type
+预计收件人	Estimated recipients:
+位。此操作只生成本地预览。	. This is a local preview.
+短信内容	SMS Message
+已预览	Previewed
+确认后会更新本地库存及单据状态。	Confirm to update local stock and the document status.
+已审核	Reviewed
+已退款	Refunded
+停用	Inactive
+手机	Mobile
+角色	Role
+店长	Branch Manager
+产康师	Postnatal Therapist
+前台	Front Desk
+职位	Job Title
+微信通知	WeChat Notifications
+未绑定	Unlinked
+演示绑定	Demo Link
+申请时间	Application Date
+演示员工甲	Demo Staff A
+门店负责人	Branch Lead
+演示员工乙	Demo Staff B
+演示员工丙	Demo Staff C
+前台接待	Reception
+演示员工丁	Demo Staff D
+办理离职	Mark as Departed
+审核通过	Approve
+恢复在职	Reinstate
+新客	New Client
+会员	Member
+来源渠道	Acquisition Channel
+生日	Date of Birth
+专属顾问	Assigned Adviser
+备注	Notes
+商品名称	Product Name
+商品分类	Product Category
+护理用品	Care Supplies
+日常用品	General Supplies
+品牌	Brand
+单位	Unit
+商品价格	Product Price
+临期时间	Expiry Date
+时间	Time
+到店康复评估	In-clinic Rehabilitation Assessment
+确认单据	Confirm Document
+演示护理巾	Demo Care Towel
+示例	Sample
+包	Pack
+演示清洁棉	Demo Cotton Pads
+盒	Box
+添加库存商品	Add Stock Item
+日常领用	Routine Use
+新建出库单	New Stock Issue
+月末盘点	Month-end Stocktake
+新建库存盘点单	New Stocktake
+月份	Month
+示例分组乙	Demo Group B
+目标值	Target Value
+当前完成	Progress
+业绩	Performance
+月度目标	Monthly Target
+设置目标	Set Target
+名称	Display Name
+分类	Category
+适用门店	Eligible Branches
+销售价	Sale Price
+说明	Description
+演示	Demo
+标准	Standard
+用于本地业务流程	For local workflows
+添加	Add
+提成比例（	Commission Rate (
+固定奖金	Fixed Bonus
+添加规则	Add Rule
+性别	Gender
+未填写	Not Specified
+女	Female
+男	Male
+个人简介	Bio
+负责门店运营和系统配置。	Manages branch operations and system settings.
+更新示例商品库存	Updated demo stock
+门店补货	Branch Restock
+新建调拨单	New Stock Transfer
+演示客户甲	Demo Client A
+首次到店	First Visit
+演示客户乙	Demo Client B
+综合产后康复	Comprehensive Postnatal Rehabilitation
+新增预约	New Appointment
+搜索客户姓名、手机号或项目	Search by client name, mobile number or service
+确认到店	Mark as Arrived
+实收业绩	Net Sales Collected
+服务客户	Clients Served
+预约人次	Appointment Count
+订单数	Order Count
+产后评估	Postnatal Assessment
+舒缓护理	Comfort Care
+审核订单	Review Order
+历史订单	Order History
+护理体验	Trial Care Session
+员工排班	Staff Rota
+班次	Shift
+早班	Early Shift
+中班	Mid Shift
+晚班	Late Shift
+休息	Day Off
+新增排班	Add Shift
+请选择项目和到店时间。	Choose a service and appointment time.
+可预览并提交本地预约。对外预约链接和二维码需要接入线上预约服务。	Preview and submit a local booking. A booking service is required for public links and QR codes.
+门店咨询	Branch Enquiry
+员工介绍	Staff Referral
+添加客户	Add Client
+输入客户姓名	Enter client name
+精准筛选	Client Segments
+业务跟踪	Client Follow-up
+预约客户	Booked Clients
+生日提醒	Birthday Reminders
+待办提醒	Task Reminders
+提醒标题	Reminder Title
+提醒人员	Assigned To
+提醒日期	Reminder Date
+提醒内容	Reminder Details
+首次到店回访	First-visit Follow-up
+确认下次到店时间	Confirm the next visit time
+新增提醒	Add Reminder
+标记完成	Mark as Complete
+服务跟进	Service Follow-up
+服务项目	Service Provided
+已服务次数	Sessions Completed
+上次服务日期	Last Service Date
+下次服务日期	Next Service Date
+添加跟进	Add Follow-up
+转店记录	Branch Transfers
+转出门店	Previous Branch
+转入门店	Receiving Branch
+转店时余额	Balance at Transfer
+转店日期	Transfer Date
+卡项	Pass
+转店原因	Reason for Transfer
+护理套餐	Care Package
+更换常用门店	Change of Preferred Branch
+登记转店	Record Transfer
+商品总览	Stock Summary
+总库存查询	Total Stock
+期末期初库存查询	Opening and Closing Stock
+期初数量	Opening Quantity
+入库数量	Received Quantity
+出库数量	Issued Quantity
+商品入库	Stock Receipts
+新建入库单	New Stock Receipt
+商品出库	Stock Issues
+出库单	Issue Documents
+出库明细	Issue Line Items
+调拨管理	Stock Transfers
+库存盘点	Stocktaking
+盘点明细	Count Details
+盘点单	Stocktake Documents
+商品寄存	Items Held for Clients
+会员姓名	Member Name
+寄存商品	Item Held
+寄存门店	Holding Branch
+商品单位	Product Unit
+累计寄存数量	Total Quantity Held
+操作人	Handled By
+寄存中	Held
+登记寄存	Record Deposit
+登记领取	Record Collection
+成本核算	Cost Accounting
+调整原因	Adjustment Reason
+月度成本结转	Monthly Cost Allocation
+调整成本	Adjust Cost
+基础设置	Inventory Settings
+启用库存预警	Enable Stock Alerts
+默认预警数量	Default Stock Threshold
+临期预警天数	Expiry Alert (Days)
+出库前确认	Confirm Before Stock Issue
+库存成本方式	Inventory Costing Method
+移动加权平均	Moving Weighted Average
+月末加权平均	Month-end Weighted Average
+经营数据	Business Metrics
+到店人次	Visit Volume
+经营分析	Business Analysis
+对比分析	Period Comparison
+本期实收	Current Period Receipts
+上期实收	Prior Period Receipts
+变化率（	Change (
+财务分析	Financial Analysis
+营业收入	Operating Revenue
+营业支出	Operating Expenses
+净额	Net Amount
+聚合分析	Group Analysis
+累计订单数	Total Orders
+全部门店	All Branches
+经营分组	Business Group
+会员数据	Member Metrics
+来源分析	Acquisition Analysis
+新客数量	New Client Count
+客户进店分析	Client Visits
+客户数据分析	Client Analysis
+有效会员数	Active Members
+客户储值卡分析	Stored-value Card Analysis
+储值卡金额	Stored Value
+演示储值卡	Demo Stored-value Card
+卡种	Card Type
+客户余额分析	Client Balances
+剩余余额	Remaining Balance
+员工数据	Staff Metrics
+员工数据分析	Staff Analysis
+服务人次	Service Visits
+员工业绩与提成	Staff Performance and Commission
+耗卡业绩	Pass Redemption Revenue
+提成	Commission
+在职分析	Employment Analysis
+在职人数	Active Staff
+满意度统计	Satisfaction
+评价数	Review Count
+平均评分	Average Rating
+品项数据	Item Metrics
+项目分析	Service Analysis
+项目服务人次	Service Visit Count
+演示评估项目	Demo Assessment
+项目名称	Service Name
+商品分析	Product Analysis
+商品销量	Units Sold
+卡分析	Card Analysis
+发卡数	Cards Issued
+爆单销售分析	Campaign Sales
+活动成交数	Campaign Orders
+演示新客活动	Demo New Client Campaign
+活动	Campaign
+项目服务	Service Session
+演示舒缓护理	Demo Comfort Care
+品项总分析	All Item Analysis
+品项类型	Item Type
+品项盘点	Item Review
+可售品项数	Items for Sale
+护理	Care
+品项类别	Item Category
+耗卡分析	Pass Redemption Analysis
+演示套餐次卡	Demo Session Pass
+卡项名称	Pass Name
+跨店套餐次卡记录	Cross-branch Pass Redemptions
+售卡门店	Issuing Branch
+核销门店	Redeeming Branch
+核销次数	Redemptions
+核销日期	Redemption Date
+目标管理	Targets
+门店业绩目标	Branch Revenue Targets
+门店业绩	Branch Revenue
+门店耗卡目标	Branch Redemption Targets
+门店耗卡	Branch Redemptions
+门店客流目标	Branch Footfall Targets
+门店客流	Branch Footfall
+门店客次目标	Branch Visit Targets
+门店客次	Branch Visits
+门店客数目标	Branch Client Targets
+门店客数	Branch Clients
+门店项目数目标	Branch Service Targets
+门店项目数	Branch Service Count
+员工业绩目标	Staff Revenue Targets
+员工业绩	Staff Revenue
+员工耗卡目标	Staff Redemption Targets
+员工耗卡	Staff Redemptions
+员工客流目标	Staff Footfall Targets
+员工客流	Staff Footfall
+员工客次目标	Staff Visit Targets
+员工客次	Staff Visits
+员工客数目标	Staff Client Targets
+员工客数	Staff Clients
+短信营销	SMS Marketing
+任务名称	Task Name
+短信模板	SMS Template
+到店提醒	Visit Reminder
+回访邀约	Follow-up Invitation
+示例到店提醒	Demo Visit Reminder
+您好，您的门店预约即将开始。	Hello, your appointment is coming up.
+新建短信草稿	New SMS Draft
+品项设置	Item Settings
+商品	Products
+套餐次卡	Session Passes
+储值卡	Stored-value Cards
+优惠券	Vouchers
+类别设置	Categories
+类别名称	Category Name
+类别类型	Category Type
+护理项目	Care Services
+添加类别	Add Category
+供应商	Suppliers
+商品单位设置	Product Units
+资料类型	Reference Type
+演示商品品牌	Demo Product Brand
+添加资料	Add Reference
+总部仓库	Central Warehouses
+仓库名称	Warehouse Name
+仓库编号	Warehouse ID
+负责人	Owner
+地址	Address
+示例总部仓库	Demo Central Warehouse
+示例园区	Demo Business Park
+号	No.
+添加仓库	Add Warehouse
+系统设置	System Settings
+支付设置	Payment Methods
+支付方式名称	Payment Method Name
+来源	Source
+现金	Cash
+门店收银	Branch Checkout
+演示扫码	Demo QR Payment
+模拟支付	Simulated Payment
+添加支付方式	Add Payment Method
+预约设置	Booking Settings
+开启预约	Enable Appointments
+提前预约天数	Advance Booking (Days)
+单次预约分钟	Appointment Duration (Minutes)
+预约冲突提醒	Warn About Booking Conflicts
+收银设置	Checkout Settings
+结算前确认金额	Confirm Total Before Checkout
+允许备注	Allow Notes
+小票份数	Receipt Copies
+小票结尾	Receipt Footer
+感谢到店	Thank you for visiting.
+客户设置	Client Settings
+新客录入校验手机号	Validate New Client Mobile Numbers
+启用生日提醒	Enable Birthday Reminders
+回访间隔天数	Follow-up Interval (Days)
+标签管理	Client Tags
+标签名称	Tag Name
+标签分组	Tag Group
+客户	Client
+添加标签	Add Tag
+自定义名称	Custom Labels
+客户称呼	Client Label
+员工称呼	Staff Label
+门店称呼	Branch Label
+服务品项称呼	Service Item Label
+护理档案模板	Care Record Templates
+模板名称	Template Name
+适用项目	Eligible Services
+档案字段	Record Fields
+基础护理档案	Basic Care Record
+评估记录、服务计划、回访	Assessment Notes, Service Plan, Follow-up
+添加模板	Add Template
+自定义数据	Custom Data
+数据名称	Data Name
+用途	Purpose
+重点回访	Priority Follow-up
+添加数据项	Add Data Item
+自定义字段	Custom Fields
+字段名称	Field Name
+字段类型	Field Type
+文本	Text
+数字	Number
+必填	Required
+客户偏好	Client Preferences
+添加字段	Add Field
+企业微信消息模板	WeCom Message Templates
+触发事件	Trigger Event
+模板内容	Template Body
+预约前	Before Appointment
+请按预约时间到店。	Please arrive at your scheduled time.
+模板保存在本地，实际通知由企业微信服务发送。	Templates are saved locally. WeCom handles message delivery.
+提成设置	Commission Settings
+项目奖金	Service Bonus
+手工费	Manual Therapy Fee
+商品奖金	Product Bonus
+套餐次卡奖金	Session Pass Bonus
+储值卡奖金	Stored-value Card Bonus
+优惠券奖金	Voucher Bonus
+阶梯提成	Tiered Commission
+规则名称	Rule Name
+起算业绩	Revenue Threshold
+月度业绩阶梯	Monthly Revenue Tiers
+添加阶梯	Add Tier
+核销绑定	Redemption Rules
+活动名称	Campaign Name
+绑定门店	Linked Branch
+绑定品项	Linked Item
+核销开始日期	Redemption Start Date
+核销结束日期	Redemption End Date
+备注信息	Additional Notes
+添加绑定	Add Rule Link
+在本地配置活动和核销规则。	Configure campaigns and redemption rules locally.
+收支管理	Income and Expenses
+收支名称	Entry Name
+收支类型	Entry Type
+收入	Income
+支出	Expense
+收支类别	Expense Category
+交易日期	Transaction Date
+报账人	Submitted By
+已通过	Approved
+已驳回	Declined
+描述	Entry Description
+演示耗材采购	Demo Supplies Purchase
+采购	Purchasing
+门店配货	Supply Allocation
+演示服务收入	Demo Service Income
+护理服务	Care Service
+增加收支	Add Transaction
+通过审核	Approve Entry
+基本信息	Basic Information
+加入企业	Join a Company
+企业名称	Company Name
+邀请码	Invitation Code
+申请说明	Application Notes
+本地记录加入申请。正式企业成员资格由管理员审批。	Requests are saved locally. Company membership requires administrator approval.
+创建企业	Create Company
+企业行业	Industry
+所在地区	Region
+健康服务	Health Services
+企业草稿保存在本地。	Company draft saved locally.
+我的企业	My Company
+演示企业	Demo Company
+管理员	Administrator
+正常	Normal
+登录日志	Sign-in Log
+登录日期	Sign-in Date
+设备	Device
+浏览器	Browser
+桌面	Desktop
+成功	Success
+企业邮箱	Company Email
+负责人姓名	Owner Name
+负责人手机	Owner Mobile Number
+示例市	Sample City
+新增员工	Add Staff
+离职员工	Former Staff
+权限角色	Permission Roles
+角色名称	Role Name
+关联应用	Linked Applications
+角色描述	Role Description
+查看客户	View Clients
+维护订单	Manage Orders
+管理库存	Manage Inventory
+管理人员	Manage Staff
+门店运营管理	Manage Branch Operations
+预约和服务记录	Booking and Service Records
+添加角色	Add Role
+权限组合用于本地演示。	These roles are for the local demo.
+店铺管理	Branches
+店铺名称	Branch Name
+店铺负责人	Branch Representative
+店铺电话	Branch Phone
+店铺地址	Branch Address
+店铺状态	Branch Status
+营业	Open
+停业	Closed
+行业类型	Business Sector
+排序权重	Sort Weight
+示例市南区	Sample City South
+示例路	Sample Road
+示例市北区	Sample City North
+创建店铺	Add Branch
+职位管理	Job Titles
+职位名称	Job Title Name
+职位类型	Job Type
+管理	Management
+业务	Operations Team
+支持	Support
+门店运营	Branch Operations
+门店服务	Branch Services
+添加职位	Add Job Title
+内容标签	Content Tags
+标签类型	Tag Type
+到店后及时联系	Follow up promptly after visits
+添加标签类型	Add Tag Type
+邀约话术	Booking Scripts
+标题	Title
+类目	Script Category
+内容	Content
+首次预约	First Appointment
+预约确认	Appointment Confirmation
+您好，请确认到店时间和服务项目。	Hello, please confirm your appointment time and service.
+创建话术	Create Script
+安全设置	Security Settings
+显示水印	Show Watermark
+水印透明度（	Watermark Opacity (
+水印大小	Watermark Size
+员工设备白名单	Staff Device Allowlist
+白名单审核	Review Allowlist Requests
+全局设备白名单	Global Device Allowlist
+禁止复制数据	Prevent Data Copying
+记录登录位置	Log Sign-in Location
+员工手机脱敏	Mask Staff Mobile Numbers
+本地演示保存这些设置，实际登录和设备规则由服务器执行。	Settings are stored locally. The server enforces sign-in and device rules.
+渠道设置	Acquisition Channels
+网络渠道	Online Channels
+线上咨询	Online Enquiry
+客资深挖	Client Outreach
+历史客户回访	Past Client Follow-up
+内部介绍	Internal Referral
+员工推荐	Staff Recommendation
+外部介绍	External Referral
+合作机构推荐	Partner Referral
+门店渠道	Branch Channels
+到店咨询	Walk-in Enquiry
+来源名称	Channel Name
+可见范围	Visible To
+全部员工	All Staff
+适用应用	Applicable Applications
+添加来源	Add Channel
+员工资料设置	Staff Profile Settings
+员工可编辑	Editable by Staff
+紧急联系人	Emergency Contact
+入职日期	Start of Employment
+推送提醒设置	Notification Rules
+消息类型	Message Type
+短信	SMS
+站内信	In-app Message
+公众号	Official Account
+企微群机器人	WeCom Group Bot
+飞书群机器人	Feishu Group Bot
+钉钉群机器人	DingTalk Group Bot
+消息接收人	Recipients
+预约提醒	Appointment Reminder
+门店管理员	Branch Administrator
+库管人员	Warehouse Staff
+新增推送规则	Add Notification Rule
+演示仅保存推送配置，通知通道由外部服务处理。	The demo stores settings locally. External services deliver notifications.
+布局模板	Layout Templates
+所属应用	Application Area
+字段值	Field Value
+客户列表简洁版	Compact Client List
+展示字段	Visible Fields
+客户姓名、卡号、所属门店	Client Name, Card Number, Assigned Branch
+失败原因	Failure Reason
+库存样例	Sample Inventory
+商户单号	Merchant Order ID
+订单金额	Order Amount
+支付渠道	Payment Channel
+支付状态	Payment Status
+支付日期	Payment Date
+应用订阅	App Subscription
+演示支付	Demo Payment
+已支付	Paid
+支付申请	Merchant Application
+商户名称	Merchant Name
+联系人	Contact Person
+联系电话	Contact Number
+申请渠道	Application Channel
+微信支付	WeChat Pay
+支付宝	Alipay
+经营场景	Business Use Case
+可保存商户申请草稿。正式支付申请需要通过支付服务商审核。	Save a merchant application draft. The payment provider reviews live applications.
+平台绑定	Platform Connections
+平台名称	Platform Name
+门店名称	Partner Branch Name
+商户编号	Merchant ID
+门店编号	Branch ID
+绑定日期	Linked Date
+待授权	Awaiting Authorisation
+已配置	Configured
+抖音	Douyin
+添加绑定草稿	Add Connection Draft
+平台授权和账号校验由平台服务完成。	The platform handles authorisation and account verification.
+我的应用	My Apps
+产品	Product
+版本	Version
+授权使用人数	Licensed Users
+已使用人数	Users in Use
+开始日期	Start Date
+到期日期	End Date
+演示版	Demo Edition
+使用中	In Use
+费用账单	Billing
+订单号	Billing Order Number
+资源包	Resource Pack
+订单状态	Order Status
+实付金额	Paid Total
+下单日期	Order Date
+资源消耗	Resource Usage
+资源类别	Resource Category
+生效日期	Effective Date
+失效日期	Expiry
+预警阈值	Usage Alert Threshold
+演示消息资源	Demo Messaging Credits
+第三方应用	Third-party Apps
+应用名称	App Name
+开发公司	Developer
+应用类别	App Category
+发布状态	Release Status
+授权状态	Authorisation Status
+应用描述	App Description
+演示客户回访	Demo Client Follow-up
+示例软件工作室	Sample Software Studio
+服务工具	Service Tools
+已发布	Published
+预约后的回访任务示例	Example follow-up task after an appointment
+授权状态为演示数据。	Authorisation status is demo data.
+电刺激	Electrical Stimulation
+磁刺激	Magnetic Stimulation
+手法	Manual Therapy
+腹直肌	Rectus Abdominis
+骨盆矫正	Pelvic Alignment
+淋巴手法引流	Manual Lymphatic Drainage
+本地数据无法读取，当前仅供预览。请检查浏览器存储后刷新。	Local data is unavailable. Preview only. Check browser storage and reload.
+其他页面已更新数据，本次未保存。请刷新后重试。	Another tab updated this data. Changes were not saved. Reload and try again.
+保存失败，请检查浏览器存储权限和可用空间。	Save failed. Check browser storage permissions and available space.
+金额超出可结算范围。	This amount exceeds the checkout limit.

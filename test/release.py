@@ -44,6 +44,11 @@ def run(root, *args):
 
 def main():
     packages = members()
+    # English source belongs to the review archive only. Keep the public site and account service separate.
+    assert "english/build.mjs" in packages["rui-source.zip"][1]
+    assert "README.en.md" in packages["rui-source.zip"][1]
+    for package in ("rui-cloud.zip", "rui-site.zip"):
+        assert not any(p.startswith(("english/", "delivery/")) for p in packages[package][1])
     checks = (OUT / "SHA256SUMS").read_text(encoding="ascii").splitlines()
     names = [*packages, "rui-demo.html", *(n for n in MOVIES if (OUT / n).is_file())]
     if "--with-tour" in sys.argv:
@@ -90,6 +95,10 @@ def main():
           }finally{app.close();app.closeAllConnections()}
           console.log('Verified production archive independently.');
         """)
+        run(root, "node", "english/build.mjs")
+        compact = (root / "delivery/english/rui-workbench.html").read_text(encoding="utf8")
+        assert 'lang="en-GB"' in compact and 'Clinic operations' in compact
+        assert 'id="video-' not in compact and 'data:video/' not in compact
         run(root, "node", "scripts/build.mjs")
         run(root, "node", "--test", *sorted(p.relative_to(root).as_posix() for p in (root / "test").glob("*.test.mjs")))
         run(root, "node", "scripts/offline.mjs")

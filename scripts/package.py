@@ -16,8 +16,10 @@ BOOK = ROOT / "output/pdf/rui-overview.pdf"
 # No wildcards, auto-discovery or Git requirement in a source archive.
 # Add a new module deliberately, then check that the isolated rebuild still works.
 SOURCE = {
-    "": ".gitignore AGENTS.md README.md DESIGN.md HANDOFF.md",
+    "": ".gitignore AGENTS.md README.md README.en.md DESIGN.md HANDOFF.md",
     "docs": "login.png patient.png proposal.png paused.png",
+    "english": """build.mjs bundle.mjs clinic.css clinic.js connect.mjs directory.css directory.js
+        directory.mjs education.js metrics-view.js metrics.css metrics.mjs terms.tsv visits.css visits.js""",
     "live": "accounts.mjs care.mjs init.mjs server.mjs",
     "live/ai": "README.md corpus.mjs features.mjs model.mjs train.mjs weights.json",
     "live/public": "app.js index.html style.css",
@@ -28,7 +30,8 @@ SOURCE = {
         imported.js index.html lake.js legacy.css library.js management.js mobile.css model.js
         modules.js navigation.js offline-pair.js pair.html paired.js patient.js planning.js
         player.js safety.js schedule.css schedule.js sheet.css store.js videos.json views.css visit-cashier.js""",
-    "test": """accounts.test.mjs ai.test.mjs live-browser.py live-service.test.mjs live-ui.test.mjs
+    "test": """english.test.mjs english-browser.py english-directory.test.mjs english-metrics.test.mjs
+        english-visits.test.mjs accounts.test.mjs ai.test.mjs live-browser.py live-service.test.mjs live-ui.test.mjs
         accessibility.py contrast_probe.py contrast.test.mjs film-check.swift flows.py guide.py integration.test.mjs
         inventory.py model.test.mjs playback.py release.py screens.py server.test.mjs
         store.test.mjs tour.py videos.test.mjs webkit.swift""",

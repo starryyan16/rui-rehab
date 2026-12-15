@@ -1,5 +1,9 @@
 # rui · 居家训练与专业复核
 
+**[English management workbench and guide](README.en.md)**
+
+Run `node english/build.mjs` with Node.js 24 and open `delivery/english/rui-workbench.html` locally. The English demo adds clinic operations to the original 56 entries. It uses fictional data and works offline.
+
 [机构试用版下载](https://github.com/starryyan16/rui-rehab/releases/tag/v1.0.0-pilot.1) · [部署说明](ops/README.md) · [任务日志](HANDOFF.md) · [中文时段模型](live/ai/README.md)
 
 ![rui 登录页面](docs/login.png)

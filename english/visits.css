@@ -1,0 +1,92 @@
+.visits {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.visits .visits-head, .visits .visits-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.visits .visits-actions { gap: 8px; justify-content: flex-start; }
+.visits .visits-list { list-style: none; padding: 0; margin: 0; }
+.visits .visits-row {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1.5fr) minmax(0, 1fr) 96px 185px;
+  align-items: center;
+  padding: 14px 17px;
+  gap: 14px;
+}
+.visits .visits-row + .visits-row { border-top: 1px solid var(--line); }
+.visits .visits-row .visits-actions { justify-content: flex-end; }
+.visits .visits-row span:not(:first-child) { display: block; color: var(--muted); font-size: 13px; }
+.visits time b { font-size: 16px; }
+.visits [data-status="Pending"] { color: #785312; background: #fff3d4; }
+.visits [data-status="Cancelled"] { color: #565e61; background: #edf0f2; }
+.visits [data-status="Confirmed"] { color: #1a5582; background: #eaf4fc; }
+.visits .visits-block { display: grid; gap: 12px; padding: 17px; }
+.visits .visits-block h2, .visits legend { margin: 0; font-size: 1.09rem; font-weight: 680; }
+.visits .visits-block p, .visits .dialog-body p { color: var(--muted); margin: 0; max-width: 82ch; }
+.visits .visits-pair:not([hidden]), .visits .visits-team {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 208px), 1fr));
+  gap: 12px;
+}
+.visits .visits-block .visits-pair { max-width: 540px; }
+.visits .visits-team { gap: 4px 12px; }
+.visits .visits-peak {
+  display: grid;
+  grid-template-columns: minmax(166px, 1.5fr) repeat(2, minmax(122px, 1fr)) minmax(68px, .65fr) auto;
+  gap: 10px;
+  align-items: end;
+  padding-block: 12px 4px;
+  border-top: 1px solid var(--line);
+}
+.visits fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+.visits legend { padding: 0 0 6px; }
+.visits .visits-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-weight: 560;
+  cursor: pointer;
+}
+.visits .visits-choice input { margin: 0; flex-shrink: 0; }
+.visits .visits-choice small { margin-left: auto; color: var(--muted); font-weight: 400; }
+.visits .visits-choice:hover { background: #f2f7f4; }
+.visits .visits-service + .visits-service { border-top: 1px solid var(--line); }
+.visits .visits-service:has(input:checked) { background: var(--accent-tint); color: var(--accent-dark); }
+.visits .visits-service .visits-pair { padding: 0 10px 12px; }
+.visits .dialog-body { gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.visits .dialog-footer { flex-wrap: wrap; }
+.visits dialog .module-error { padding: 0 17px 12px; }
+.visits .control, .visits .btn { min-height: 38px; }
+
+@container (max-width: 770px) {
+  .visits .visits-row { grid-template-columns: 90px 1fr auto; gap: 6px 12px; }
+  .visits .visits-row > div:nth-child(3) { grid-column: 2; font-size: 13px; color: var(--muted); }
+  .visits .visits-row > div:nth-child(4) { grid-column: 3; grid-row: 1; }
+  .visits .visits-row .visits-actions { grid-column: 3; grid-row: 2; }
+  .visits .visits-peak { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .visits .visits-peak .btn { width: fit-content; }
+}
+@container (max-width: 530px) {
+  .visits .visits-row { grid-template-columns: 1fr auto; gap: 6px; }
+  .visits .visits-row time span { display: inline; margin-left: 8px; }
+  .visits .visits-row > div:nth-child(4) { grid-column: 2; }
+  .visits .visits-row > div:nth-child(2),
+  .visits .visits-row > div:nth-child(3),
+  .visits .visits-row .visits-actions { grid-column: 1 / -1; grid-row: auto; }
+  .visits .visits-row .visits-actions:empty { display: none; }
+  .visits .visits-row > div:nth-child(3) span { display: inline; }
+  .visits .visits-row > div:nth-child(3) span + span::before { content: " · "; }
+  .visits .visits-block, .visits .visits-row, .visits .module-data-heading { padding: 12px; }
+  .visits .control, .visits .btn { min-height: 44px; }
+}
+@container (max-width: 395px) {
+  .visits .visits-peak { grid-template-columns: minmax(0, 1fr); }
+}

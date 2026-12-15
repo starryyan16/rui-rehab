@@ -1,0 +1,55 @@
+.directory .module-heading, .directory-actions, .directory-confirm {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.directory .module-heading { justify-content: space-between; }
+.directory-filters { display: grid; gap: 10px; padding: 17px; }
+.directory-filters h2, #directory-dialog h3 { margin: 0; font-size: 1.09rem; }
+.directory-filters p, .directory details p, .directory li small, .directory summary span {
+  color: var(--muted); font-size: 13px; margin: 0;
+}
+.directory summary {
+  border-top: 1px solid var(--line); padding: 12px 17px; cursor: pointer;
+  background: #f0f5f2; color: var(--accent-dark); font-weight: 650;
+}
+.directory summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.directory summary span { margin-left: 8px; font-weight: 450; }
+.directory details:last-of-type:not([open]) summary { border-radius: 0 0 12px 12px; }
+.directory details p { padding: 15px 27px; }
+.directory ul { margin: 0; padding: 0 17px 0 42px; list-style: none; }
+.directory li {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px;
+  position: relative; padding: 11px 0;
+}
+.directory li + li { border-top: 1px solid var(--line); }
+.directory li::before {
+  content: ""; position: absolute; left: -20px; top: -1px; bottom: -1px;
+  border-left: 1px solid #a8bdb2;
+}
+.directory li:last-child::before { bottom: 50%; }
+.directory li::after {
+  content: ""; position: absolute; left: -20px; top: 50%; width: 12px;
+  border-top: 1px solid #a8bdb2;
+}
+.directory li > div:first-child, .directory li > small { flex: 1 1 160px; }
+.directory .directory-actions { gap: 5px; }
+.directory .directory-actions .btn { padding: 5px 8px; }
+#directory-dialog .dialog-body { gap: 13px; }
+#directory-dialog h3 { margin-top: 6px; }
+#directory-dialog output { background: #f0f5f2; display: block; height: auto; min-height: 35px; }
+#directory-dialog .module-field:has(output) { grid-column: 1 / -1; }
+#directory-dialog .directory-confirm { flex-wrap: nowrap; cursor: pointer; min-height: 40px; }
+#directory-dialog .directory-confirm input { flex: none; margin: 0; }
+#directory-dialog .module-error { padding: 0 17px 12px; }
+
+@media (max-width: 970px) {
+  .directory li > small { flex-basis: 100%; }
+  .directory .btn, #directory-dialog .control { min-height: 40px; }
+}
+@media (max-width: 690px) {
+  .directory-filters, .directory summary { padding: 12px; }
+  .directory ul { padding: 0 10px 0 34px; }
+  .directory-actions { width: 100%; }
+  .directory-actions .btn { flex: 1 1 96px; }
+  #directory-dialog .dialog-body { max-height: min(65dvh, calc(100dvh - 185px)); }
+  #directory-dialog input.control, #directory-dialog select.control { font-size: 16px; }
+}
